@@ -112,22 +112,20 @@ Après déploiement, vérifier dans Safari puis dans l'app installée :
 
 - [ ] L'app se charge à l'URL Pages, puis **en mode avion** après un premier chargement.
 - [ ] Installation écran d'accueil : icône correcte, lancement plein écran (standalone).
-- [ ] Accueil : les 5 séances s'affichent, la suggestion est cohérente, boutons ≥ 44 px au pouce.
-- [ ] Démarrer une séance C : la routine épaule apparaît en premier, chronos « ▶ » fonctionnent.
-- [ ] Saisir une charge → cocher une série → le chrono de repos démarre seul avec la bonne durée.
-- [ ] +15 s / +30 s / pause / reprise / remise à zéro fonctionnent.
-- [ ] Verrouiller l'écran 1 min pendant un repos → au retour, le temps restant est correct
-      (ou l'écran « Terminé » s'affiche). C'est le comportement attendu, pas de son ni vibration
-      écran verrouillé (limite iOS).
-- [ ] Bouton « Variantes » : liste triée par priorité, contrainte épaule colorée, interdits barrés
-      et non sélectionnables ; choisir une variante la mémorise pour la prochaine séance.
-- [ ] Gêne épaule à 4/10 → le message de sécurité s'affiche et demande confirmation.
-- [ ] Quitter l'app en pleine séance → la reprendre depuis l'accueil (« Reprendre la séance »).
-- [ ] Terminer la séance → récap correct → « Enregistrer comme nouvelle charge de référence ? »
-      ne liste que les charges réellement modifiées.
+- [ ] Accueil : la prochaine séance est en grand, les autres en dessous.
+- [ ] Ouvrir une séance : tous les exercices sont visibles, l'échauffement passe en premier.
+- [ ] Valider une série avec le gros bouton → le repos démarre seul ; en duo, seulement après le deuxième exercice.
+- [ ] Toucher un autre exercice (machine prise) → il s'ouvre ; l'exercice laissé revient ensuite.
+- [ ] Toucher une série → charge et répétitions se règlent ; la charge suit sur les séries restantes.
+- [ ] Dernière série d'un exercice → « Facile / Bien / Trop dur » s'affiche pendant le repos.
+- [ ] « Geste 3D » (tirage vertical, presse) : le modèle bouge et tourne au doigt, y compris hors ligne après une première ouverture.
+- [ ] Verrouiller l'écran 1 min pendant un repos → au retour, le temps restant est correct.
+- [ ] Quitter l'app en pleine séance → « Reprendre » depuis l'accueil.
+- [ ] Terminer sans faire l'exercice optionnel → il n'apparaît pas comme sauté.
+- [ ] Bilan : la gêne notée reste sur le téléphone, absente de `data/suivi.json`.
 - [ ] Sauvegarder sur GitHub → commit visible → contenu de `data/suivi.json` sans champ sensible.
 - [ ] Couper le réseau → sauvegarder → message d'erreur réseau propre → réessayer avec réseau.
-- [ ] Suivi : historique, charges de référence par variante, saisie d'un test dead hang.
+- [ ] Progrès : séances par semaine, charges par machine, historique, saisie d'un test dead hang.
 - [ ] Réglages : export JSON complet téléchargé ; l'ouvrir et vérifier `"token": ""`.
 - [ ] Mode sombre/clair suivent le réglage, contraste lisible en salle.
 
@@ -142,6 +140,10 @@ suivi-muscu/
 ├── src/
 │   ├── data/program.ts            # LE PROGRAMME (fichier éditable, séparé de la logique)
 │   ├── types.ts                   # modèle de données + type du payload public
+│   ├── data/conseils.json         # prise, geste et sensation à chercher, par exercice
+│   ├── seance.ts                  # déroulé : duos, série suivante, repos, clôture
+│   ├── progression.ts             # charge et répétitions du jour, depuis l'historique
+│   ├── 3d/                        # gestes en 3D (corps : public/3d/body.glb)
 │   ├── storage.ts                 # localStorage versionné (schemaVersion)
 │   ├── sync/filter.ts             # filtre de confidentialité (testé)
 │   ├── sync/github.ts             # API GitHub Contents : SHA, conflits, erreurs
@@ -153,10 +155,16 @@ suivi-muscu/
 
 ## Limites connues (V1)
 
-- Pas de vibration sur Safari iOS → signal de fin = flash visuel plein écran.
+- Pas de vibration sur Safari iOS → signal de fin = son et barre de repos en couleur.
 - Aucun signal de chrono pendant que l'écran est verrouillé (limite iOS sans notifications).
 - La sauvegarde fusionne le téléphone et GitHub : une séance présente d'un seul côté est gardée. Une séance ne peut donc pas encore être supprimée depuis l'app.
 - Le dépôt étant public, `data/suivi.json` (séances, charges, tests) est public. Rien d'autre n'y part.
+
+## Crédits
+
+Corps 3D adapté de [Fitnit Anatomy by Caden Burleson](https://github.com/cadenburleson/fitnit-anatomy),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). BodyParts3D, © The Database Center for Life Science
+licensed under CC Attribution 4.0 International.
 
 *Cette application ne fournit aucun diagnostic médical. En cas de douleur qui persiste ou augmente : professionnel de santé.*
 

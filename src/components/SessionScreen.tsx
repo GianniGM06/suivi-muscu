@@ -1,15 +1,60 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getDemo } from "../3d/demos";
+import { getConseil } from "../data/conseils";
 import { getRoutine, getSeance } from "../data/program";
-import { nouvelleSession, nbSeriesFaites, reconcilierBrouillon } from "../seance";
-import type { AppData, Exercice, SeanceId, SessionRecord, SetLog } from "../types";
+import { useEcranAllume } from "../hooks/useEcranAllume";
 import type { TimerApi } from "../hooks/useTimer";
-import { VariantSheet } from "./VariantSheet";
+import { demandeRessenti, formatValeurs, nombre, type Objectif } from "../progression";
+import {
+  blocs,
+  blocSuivant,
+  cloturer,
+  nbSeriesFaites,
+  nouvelleSession,
+  objectifDuJour,
+  reconcilierBrouillon,
+  reposApres,
+  secondesRestantes,
+  serieSuivante,
+  seriesPrevues,
+  type SerieVisee
+} from "../seance";
+import type { AppData, Effort, Exercice, ExoLog, SeanceId, SessionRecord, SetLog } from "../types";
+import { FeuilleGeste, FeuilleMachine, FeuilleSerie } from "./FeuillesExercice";
+
+type FeuilleOuverte =
+  | { type: "geste"; exo: Exercice }
+  | { type: "serie"; exo: Exercice; serie: number }
+  | { type: "machine"; bloc: number };
+
+const EFFORTS: [Effort, string, string][] = [
+  ["facile", "Facile", "3 de plus"],
+  ["bien", "Bien", "1 ou 2 de plus"],
+  ["dur", "Trop dur", "aucune de plus"]
+];
+
+const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+function decrire(exo: Exercice, s: SetLog): string {
+  const v = exo.mode === "reps" ? `${s.reps ?? "–"}` : `${s.dureeSec ?? "–"} s`;
+  if (exo.sansCharge) return exo.mode === "reps" ? `${v} reps` : v;
+  return `${s.charge === undefined ? "–" : nombre(s.charge)} kg × ${v}`;
+}
+
+function Raison({ objectif }: { objectif: Objectif }) {
+  return (
+    <p className="raison">
+      {objectif.hausse && <mark>{objectif.hausse}</mark>} {objectif.raison}
+    </p>
+  );
+}
 
 export function SessionScreen({
   data,
   seanceId,
   timer,
   onUpdateDraft,
+  onCran,
   onFinish,
   onQuit
 }: {
@@ -17,394 +62,364 @@ export function SessionScreen({
   seanceId: SeanceId;
   timer: TimerApi;
   onUpdateDraft: (d: SessionRecord) => void;
+  onCran: (exerciceId: string, varianteId: string, cran: number) => void;
   onFinish: (d: SessionRecord) => void;
   onQuit: () => void;
 }) {
   const seance = getSeance(seanceId)!;
   const routine = getRoutine(seance.routineId);
   const [log, setLog] = useState<SessionRecord>(() =>
-    data.draft && data.draft.type === seanceId
-      ? reconcilierBrouillon(data.draft, seance, data)
-      : nouvelleSession(seance, data)
+    data.draft?.type === seanceId ? reconcilierBrouillon(data.draft, seance, data) : nouvelleSession(seance, data)
   );
-  const [exoOuvert, setExoOuvert] = useState<string | null>(seance.exercices[0]?.id ?? null);
-  const [variantesPour, setVariantesPour] = useState<Exercice | null>(null);
-  const [infosOuvertes, setInfosOuvertes] = useState(false);
+  const liste = blocs(seance, log.separes);
+  // Bloc ouvert, repéré par son premier exercice : séparer un duo ne le déplace pas.
+  const [ouvertId, setOuvertId] = useState<string>(() => {
+    const i = blocSuivant(liste, liste.length - 1, log);
+    return liste[i ?? 0][0].id;
+  });
+  const [feuille, setFeuille] = useState<FeuilleOuverte | null>(null);
+  /** Exercices terminés dont on demande le ressenti, pendant le repos. */
+  const [aNoter, setANoter] = useState<string[]>([]);
+  const carteOuverte = useRef<HTMLElement>(null);
+  const premierRendu = useRef(true);
+  useEcranAllume(log.demarree === true);
 
-  const maj = (l: SessionRecord) => {
-    setLog(l);
-    onUpdateDraft(l);
-  };
+  const ouvert = Math.max(0, liste.findIndex((b) => b.some((e) => e.id === ouvertId)));
+  const suivante = serieSuivante(liste[ouvert], log);
+  const logDe = (id: string): ExoLog => log.exercices.find((e) => e.exerciceId === id)!;
+  const prevus = seance.exercices.filter((e) => !e.optionnel && !logDe(e.id).saute);
+  const total = prevus.reduce((n, e) => n + logDe(e.id).series.length, 0);
+  const faites = prevus.reduce((n, e) => n + logDe(e.id).series.filter((s) => s.faite).length, 0);
+  const minutes = Math.round(secondesRestantes(seance, log) / 60);
 
-  const majSet = (exoIdx: number, setIdx: number, patch: Partial<SetLog>) => {
-    const l = structuredClone(log);
-    Object.assign(l.exercices[exoIdx].series[setIdx], patch);
-    maj(l);
-  };
-
-  const totalSeries = log.exercices.filter((e) => !e.saute).reduce((n, e) => n + e.series.length, 0);
-  const seriesFaites = nbSeriesFaites(log);
-
-  const terminer = () => {
-    if (seriesFaites === 0) {
-      window.alert("Aucune série cochée : rien à enregistrer. Pour quitter, utilise « Retour ».");
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
       return;
     }
-    const restantes = totalSeries - seriesFaites;
-    if (
-      restantes > 0 &&
-      !window.confirm(`${restantes} série${restantes > 1 ? "s" : ""} non cochée${restantes > 1 ? "s" : ""}. Terminer quand même ?`)
-    )
-      return;
-    onFinish({ ...log, dateFin: new Date().toISOString(), statut: "terminee" });
+    const doux = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    carteOuverte.current?.scrollIntoView({ block: "start", behavior: doux });
+  }, [ouvertId]);
+
+  const maj = (modifier: (l: SessionRecord) => void) => {
+    const l = structuredClone(log);
+    if (!l.demarree) Object.assign(l, { demarree: true, dateDebut: new Date().toISOString() });
+    modifier(l);
+    setLog(l);
+    onUpdateDraft(l);
+    return l;
   };
+  const exoDans = (l: SessionRecord, id: string) => l.exercices.find((e) => e.exerciceId === id)!;
+
+  const valider = (visee: SerieVisee) => {
+    const { exo, serie } = visee;
+    const i = liste.findIndex((b) => b.includes(exo));
+    const l = maj((x) => {
+      exoDans(x, exo.id).series[serie].faite = true;
+    });
+    const repos = reposApres(liste[i], visee, l);
+    if (repos > 0) timer.start(`Repos, ${exo.nom}`, repos);
+    else timer.dismiss();
+    if (demandeRessenti(exo) && exoDans(l, exo.id).series.every((s) => s.faite))
+      setANoter((n) => [...n.filter((id) => id !== exo.id), exo.id]);
+    if (serieSuivante(liste[i], l)) setOuvertId(liste[i][0].id);
+    else {
+      const n = blocSuivant(liste, i, l);
+      if (n !== null) setOuvertId(liste[n][0].id);
+    }
+  };
+
+  const modifierSerie = (exo: Exercice, serie: number, patch: Partial<SetLog>) =>
+    maj((l) => {
+      const series = exoDans(l, exo.id).series;
+      Object.assign(series[serie], patch);
+      if ("charge" in patch) for (const s of series.slice(serie + 1)) if (!s.faite) s.charge = patch.charge;
+    });
+
+  const noter = (id: string, effort: Effort) => {
+    maj((l) => {
+      exoDans(l, id).effort = effort;
+    });
+    setANoter((n) => n.filter((x) => x !== id));
+  };
+
+  const choisirVariante = (exo: Exercice, varianteId: string) => {
+    const actuel = logDe(exo.id);
+    if (actuel.varianteId !== varianteId) {
+      // Une charge appartient à une machine : des séries déjà cochées fausseraient la nouvelle.
+      if (actuel.series.some((s) => s.faite) && !window.confirm("Les séries déjà cochées sur cet exercice seront remises à zéro. Continuer ?")) return;
+      maj((l) => {
+        Object.assign(exoDans(l, exo.id), { varianteId, series: seriesPrevues(exo, varianteId, data), effort: undefined });
+      });
+    }
+    setFeuille(null);
+  };
+
+  const terminer = () => {
+    if (nbSeriesFaites(log) === 0) {
+      window.alert("Aucune série cochée : rien à enregistrer. Pour quitter, utilise la flèche en haut.");
+      return;
+    }
+    const restantes = total - faites;
+    if (restantes > 0 && !window.confirm(`${restantes} série${restantes > 1 ? "s" : ""} non cochée${restantes > 1 ? "s" : ""}. Terminer quand même ?`)) return;
+    timer.dismiss();
+    onFinish(cloturer(log, seance));
+  };
+
+  // Première fois sur une machine : la charge se choisit avant de valider, sinon rien ne serait suivi.
+  const sansCharge =
+    suivante && !suivante.exo.sansCharge && logDe(suivante.exo.id).series[suivante.serie].charge === undefined;
+  const echauffement = routine !== undefined && !log.routineFaite && faites === 0;
+
+  const carte = (bloc: Exercice[], i: number) => {
+    const logs = bloc.map((e) => logDe(e.id));
+    const estOuvert = i === ouvert && !(echauffement && log.demarree);
+    const fini = !serieSuivante(bloc, log);
+    const nom = bloc.map((e) => e.nom).join(" + ");
+    if (!estOuvert) {
+      const passe = logs.every((l) => l.saute);
+      return (
+        <button key={bloc[0].id} className={`ligne ${fini ? "ligne-faite" : ""}`} onClick={() => setOuvertId(bloc[0].id)}>
+          {bloc.map((e, k) => {
+            const n = logs[k].series.filter((s) => s.faite).length;
+            const o = logs[k].series;
+            const valeurs = o.map((s) => (e.mode === "reps" ? s.reps : s.dureeSec) ?? 0);
+            return (
+              <span className="ligne-exo" key={e.id}>
+                <span>{e.nom}</span>
+                <span className="chiffres">
+                  {logs[k].saute ? "Passé" : n === o.length ? "✓" : n > 0 ? `${n} sur ${o.length}` : `${o[0]?.charge === undefined ? "" : `${nombre(o[0].charge)} kg, `}${formatValeurs(valeurs, e.mode === "duree" ? " s" : "")}`}
+                </span>
+              </span>
+            );
+          })}
+          <span className="sr">{passe ? "" : fini ? "Terminé. Rouvrir." : "Ouvrir"}</span>
+        </button>
+      );
+    }
+    const groupe = bloc[0].superset;
+    const objectifs = bloc.map((e, k) => objectifDuJour(e, logs[k].varianteId, data));
+    const raisons = [...new Set(objectifs.filter((_, k) => !logs[k].saute).map((o) => o.raison))];
+    return (
+      <section key={bloc[0].id} className="carte" ref={carteOuverte} aria-label={nom}>
+        {bloc.map((e, k) => {
+          const l = logs[k];
+          const conseil = getConseil(e.id);
+          return (
+            <div key={e.id} className={`exo ${suivante?.exo.id === e.id ? "exo-actif" : ""}`}>
+              <div className="exo-tete">
+                <h2>{e.nom}</h2>
+                <button className="geste" onClick={() => setFeuille({ type: "geste", exo: e })}>
+                  {getDemo(l.varianteId) ? "Geste 3D" : "Geste"}
+                  <span className="sr"> : {e.nom}</span>
+                </button>
+              </div>
+              <p className="doux">{l.saute ? "Passé aujourd'hui" : e.variantes.find((v) => v.id === l.varianteId)?.nom}</p>
+              {conseil && !l.saute && <p className="sentir">À sentir : {conseil.sentir.charAt(0).toLowerCase() + conseil.sentir.slice(1)}</p>}
+              {!l.saute && (
+                <div className="series">
+                  {l.series.map((x, serie) => (
+                    <button
+                      key={serie}
+                      className={`serie ${x.faite ? "serie-faite" : ""} ${suivante?.exo.id === e.id && suivante.serie === serie ? "serie-active" : ""}`}
+                      aria-label={`${e.nom}, série ${serie + 1}, ${decrire(e, x)}, ${x.faite ? "faite" : "à faire"}. Modifier`}
+                      onClick={() => setFeuille({ type: "serie", exo: e, serie })}
+                    >
+                      <b className="chiffres">{e.mode === "reps" ? x.reps ?? "–" : `${x.dureeSec ?? "–"} s`}</b>
+                      <small className="chiffres">
+                        {x.faite && "✓ "}
+                        {e.sansCharge ? (e.mode === "reps" ? "reps" : "") : x.charge === undefined ? "charge ?" : `${nombre(x.charge)} kg`}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {raisons.length > 1 && !l.saute && <Raison objectif={objectifs[k]} />}
+            </div>
+          );
+        })}
+        {raisons.length === 1 && <Raison objectif={objectifs[0]} />}
+        <button className="lien large" onClick={() => setFeuille({ type: "machine", bloc: i })}>
+          Changer de machine{groupe ? ", séparer" : ""} ou passer
+        </button>
+      </section>
+    );
+  };
+
+  const reguliers = liste.map((b, i) => [b, i] as const).filter(([b]) => !b[0].optionnel);
+  const optionnels = liste.map((b, i) => [b, i] as const).filter(([b]) => b[0].optionnel);
+  const noteEnCours = aNoter[0] ? seance.exercices.find((e) => e.id === aNoter[0]) : undefined;
+  const t = timer.state;
 
   return (
     <div className="screen screen-session">
-      <header className="app-header">
-        <button className="btn btn-ghost" onClick={onQuit}>‹ Retour</button>
-        <h1>
-          {seance.lettre} — {seance.nom}
-        </h1>
+      <header className="tete-seance">
+        <button className="lien" onClick={onQuit} aria-label="Revenir à l'accueil, la séance reste en cours">‹</button>
+        <h1>{seance.nom}</h1>
+        <span className="chiffres">{minutes > 0 ? `${log.demarree ? "reste " : "≈ "}${minutes} min` : ""}</span>
+        <progress max={total || 1} value={faites} aria-label={`${faites} séries sur ${total}`} />
       </header>
 
-      {!log.demarree && (
-        <button
-          className="btn btn-primary btn-lg btn-start"
-          onClick={() => maj({ ...log, demarree: true, dateDebut: new Date().toISOString() })}
-        >
-          ▶ Commencer la séance
-          <span className="btn-sub">Le chrono de durée démarre maintenant</span>
-        </button>
+      {routine &&
+        (echauffement && log.demarree ? (
+          <section className="carte" aria-label={routine.nom}>
+            <h2>{routine.nom}</h2>
+            <ul className="echauffement">
+              {routine.items.map((it) => (
+                <li key={it.id}>
+                  <span>
+                    <b>{it.nom}</b>
+                    <small>{it.detail}</small>
+                  </span>
+                  {it.dureeSec && (
+                    <button className="discret" onClick={() => timer.start(it.nom, it.dureeSec!, "exo")}>
+                      {it.dureeSec >= 120 ? `${Math.round(it.dureeSec / 60)} min` : `${it.dureeSec} s`}
+                      <span className="sr">Lancer le chrono</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <button
+            className={`ligne ${log.routineFaite ? "ligne-faite" : ""}`}
+            aria-pressed={log.routineFaite}
+            onClick={() => maj((l) => void (l.routineFaite = !l.routineFaite))}
+          >
+            <span className="ligne-exo">
+              <span>{routine.nom}</span>
+              <span className="chiffres">{log.routineFaite ? "✓" : faites > 0 ? "Pas fait" : "7 min"}</span>
+            </span>
+          </button>
+        ))}
+
+      {reguliers.map(([b, i]) => carte(b, i))}
+
+      {optionnels.length > 0 && (
+        <>
+          <h2 className="titre-groupe">Si tu as le temps</h2>
+          {optionnels.map(([b, i]) => carte(b, i))}
+        </>
       )}
 
-      <div className="progress-wrap">
-        <div className="progress-bar">
-          <div className="progress-fill" style={{ width: `${totalSeries ? (seriesFaites / totalSeries) * 100 : 0}%` }} />
-        </div>
-        <span className="muted">{seriesFaites}/{totalSeries} séries</span>
-      </div>
-
-      <details className="card" open={infosOuvertes} onToggle={(e) => setInfosOuvertes((e.target as HTMLDetailsElement).open)}>
-        <summary>Objectif & consignes de sécurité</summary>
-        <p>{seance.objectif}</p>
+      <details className="consignes">
+        <summary>Quand s'arrêter</summary>
         <ul>
-          {seance.signauxArret.map((s, i) => (
-            <li key={i}>🛑 {s}</li>
+          {seance.signauxArret.map((s) => (
+            <li key={s}>{s}</li>
           ))}
         </ul>
       </details>
+      {log.demarree && faites < total && <button className="lien large" onClick={terminer}>Terminer maintenant</button>}
 
-      {routine && seance.routinePosition === "debut" && (
-        <RoutineBlock routineId={routine.id} timer={timer} fait={log.routineFaite} onFait={(f) => maj({ ...log, routineFaite: f })} />
-      )}
-
-      {seance.exercices.map((exo, exoIdx) => {
-        const exoLog = log.exercices[exoIdx];
-        const variante = exo.variantes.find((v) => v.id === exoLog.varianteId) ?? exo.variantes[0];
-        const st = data.exerciseState[exo.id]?.parVariante[exoLog.varianteId];
-        const ouvert = exoOuvert === exo.id;
-        const exoFait = !exoLog.saute && exoLog.series.length > 0 && exoLog.series.every((s) => s.faite);
-        return (
-          <div
-            key={exo.id}
-            className={`card exo-card ${exoLog.saute ? "exo-saute" : ""} ${exoFait ? "exo-fait" : ""}`}
+      <div className="barre">
+        {noteEnCours ? (
+          <div className="ressenti" role="group" aria-label={`Dernière série : ${noteEnCours.nom}`}>
+            <p>
+              <b>{noteEnCours.nom}</b> : la dernière série ?
+            </p>
+            <div>
+              {EFFORTS.map(([id, nom, aide]) => (
+                <button key={id} onClick={() => noter(noteEnCours.id, id)}>
+                  <b>{nom}</b>
+                  <small>{aide}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {t && (
+          <div className={`chrono ${t.finished ? "chrono-fini" : ""}`}>
+            <span className="chrono-fond" style={{ transform: `scaleX(${t.finished ? 1 : timer.remaining / t.totalSec})` }} />
+            <span className="chrono-temps chiffres" role="timer">{t.finished ? "C'est reparti" : chrono(timer.remaining)}</span>
+            {!t.finished && <button onClick={() => timer.addSec(30)}>+30 s</button>}
+            <button onClick={timer.dismiss}>{t.finished ? "OK" : "Passer"}</button>
+          </div>
+        )}
+        {!log.demarree ? (
+          <button className="principal" onClick={() => maj(() => undefined)}>Commencer</button>
+        ) : echauffement ? (
+          <button
+            className="principal"
+            onClick={() => {
+              timer.dismiss();
+              maj((l) => void (l.routineFaite = true));
+            }}
           >
-            <button className="exo-head" onClick={() => setExoOuvert(ouvert ? null : exo.id)}>
-              <div>
-                {exo.superset && <span className="superset-tag">{exo.superset}</span>}
-                <div className="exo-nom">{exo.nom}</div>
-                <div className="muted">
-                  {exo.series}×
-                  {exo.mode === "reps"
-                    ? exo.repsMin === exo.repsMax
-                      ? exo.repsMax
-                      : `${exo.repsMin}–${exo.repsMax}`
-                    : `${exo.dureeCibleSec} s`}
-                  {exo.parCote ? "/côté" : ""} · RPE {exo.rpe ?? "—"} · repos {exo.reposSec} s
-                </div>
-                <div className="muted variante-active">▸ {variante.nom}{variante.machine ? ` (${variante.machine})` : ""}</div>
-                {!exo.sansCharge && (
-                  <div className="muted">
-                    {st?.derniereCharge !== undefined || st?.chargeReference !== undefined
-                      ? `Sur cette variante — référence : ${st?.chargeReference ?? "—"} kg · dernière : ${st?.derniereCharge ?? "—"} kg`
-                      : "Aucune charge enregistrée sur cette variante"}
-                  </div>
-                )}
-              </div>
-              <span className="exo-chevron">{ouvert ? "▾" : "▸"}</span>
-            </button>
-
-            {ouvert && !exoLog.saute && (
-              <div className="exo-body">
-                <div className="exo-actions">
-                  <button className="btn btn-sm" onClick={() => setVariantesPour(exo)}>Variantes</button>
-                  <button className="btn btn-sm" onClick={() => timer.start(`Repos — ${exo.nom}`, exo.reposSec)}>
-                    Repos {exo.reposSec} s
-                  </button>
-                  {exo.mode === "duree" && (
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => timer.start(exo.nom, exo.dureeCibleSec ?? 30, "exo")}
-                    >
-                      ▶ Démarrer {exo.dureeCibleSec} s
-                    </button>
-                  )}
-                  <button
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => {
-                      const l = structuredClone(log);
-                      l.exercices[exoIdx].saute = true;
-                      maj(l);
-                    }}
-                  >
-                    Sauter
-                  </button>
-                </div>
-
-                {exo.progression && <p className="muted small">📈 {exo.progression}</p>}
-                {exo.adaptations && <p className="muted small">🔧 {exo.adaptations}</p>}
-
-                <div className="sets">
-                  <div className="set-row set-head">
-                    <span>#</span>
-                    {!exo.sansCharge && <span>kg</span>}
-                    <span>{exo.mode === "reps" ? "reps" : "sec"}</span>
-                    <span>RPE</span>
-                    <span>✓</span>
-                  </div>
-                  {exoLog.series.map((set, setIdx) => (
-                    <div key={setIdx} className={`set-row ${set.faite ? "set-faite" : ""}`}>
-                      <span>{setIdx + 1}</span>
-                      {!exo.sansCharge && (
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          value={set.charge ?? ""}
-                          placeholder="kg"
-                          onChange={(e) =>
-                            majSet(exoIdx, setIdx, { charge: e.target.value === "" ? undefined : Number(e.target.value) })
-                          }
-                        />
-                      )}
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={(exo.mode === "reps" ? set.reps : set.dureeSec) ?? ""}
-                        onChange={(e) => {
-                          const v = e.target.value === "" ? undefined : Number(e.target.value);
-                          majSet(exoIdx, setIdx, exo.mode === "reps" ? { reps: v } : { dureeSec: v });
-                        }}
-                      />
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={10}
-                        value={set.rpe ?? ""}
-                        placeholder="—"
-                        onChange={(e) =>
-                          majSet(exoIdx, setIdx, { rpe: e.target.value === "" ? undefined : Number(e.target.value) })
-                        }
-                      />
-                      <button
-                        className={`check ${set.faite ? "check-on" : ""}`}
-                        onClick={() => {
-                          majSet(exoIdx, setIdx, { faite: !set.faite });
-                          if (!set.faite) timer.start(`Repos — ${exo.nom}`, exo.reposSec);
-                        }}
-                        aria-label={`Série ${setIdx + 1} faite`}
-                      >
-                        ✓
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {exoLog.saute && (
+            Échauffement fait
+          </button>
+        ) : suivante ? (
+          <div className="valider">
+            {suivante.exo.mode === "duree" && (
               <button
-                className="btn btn-sm"
-                onClick={() => {
-                  const l = structuredClone(log);
-                  l.exercices[exoIdx].saute = false;
-                  maj(l);
-                }}
+                className="discret"
+                onClick={() => timer.start(suivante.exo.nom, logDe(suivante.exo.id).series[suivante.serie].dureeSec ?? 30, "exo")}
               >
-                Réintégrer l'exercice
+                Chrono
               </button>
             )}
-          </div>
-        );
-      })}
-
-      {routine && seance.routinePosition === "fin" && (
-        <RoutineBlock routineId={routine.id} timer={timer} fait={log.routineFaite} onFait={(f) => maj({ ...log, routineFaite: f })} />
-      )}
-
-      {seance.cardio && (
-        <div className="card">
-          <div className="cardio-row">
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={log.cardio.fait}
-                onChange={(e) => maj({ ...log, cardio: { ...log.cardio, fait: e.target.checked } })}
-              />
-              Cardio : marche {seance.cardio.pente} — {seance.cardio.dureeMin} min
-            </label>
             <button
-              className="btn btn-sm btn-primary"
-              onClick={() => timer.start(`Cardio ${seance.cardio!.pente}`, seance.cardio!.dureeMin * 60, "exo")}
+              className="principal"
+              onClick={() => (sansCharge ? setFeuille({ type: "serie", ...suivante }) : valider(suivante))}
             >
-              ▶ Démarrer
+              <small>
+                {suivante.exo.nom}, série {suivante.serie + 1}
+              </small>
+              <span className="chiffres">
+                {sansCharge ? "Choisir la charge" : `Valider ${decrire(suivante.exo, logDe(suivante.exo.id).series[suivante.serie])}`}
+              </span>
             </button>
           </div>
-          {seance.cardio.note && <p className="muted small">{seance.cardio.note}</p>}
-        </div>
+        ) : (
+          <button className="principal" onClick={terminer}>Terminer la séance</button>
+        )}
+        <span className="sr" role="status">{t?.finished ? "Repos terminé" : ""}</span>
+      </div>
+
+      {feuille?.type === "geste" && (
+        <FeuilleGeste exo={feuille.exo} varianteId={logDe(feuille.exo.id).varianteId} onFermer={() => setFeuille(null)} />
       )}
-
-      {seance.piscine && (
-        <div className="card piscine-card">
-          <h3>🏊 Piscine (optionnel)</h3>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={log.piscine?.fait ?? false}
-              onChange={(e) =>
-                maj({ ...log, piscine: { ...(log.piscine ?? {}), fait: e.target.checked } })
-              }
-            />
-            J'ai fait la piscine
-          </label>
-
-          <div className="form-row">
-            <label style={{ flex: 1, margin: 0 }}>
-              Allers-retours
-              <input
-                type="number"
-                inputMode="numeric"
-                placeholder="ex. 8"
-                value={log.piscine?.allersRetours ?? ""}
-                onChange={(e) =>
-                  maj({
-                    ...log,
-                    piscine: {
-                      fait: log.piscine?.fait ?? true,
-                      nage: log.piscine?.nage,
-                      allersRetours: e.target.value === "" ? undefined : Number(e.target.value)
-                    }
-                  })
-                }
-              />
-            </label>
-            <label style={{ flex: 1, margin: 0 }}>
-              Nage
-              <select
-                value={log.piscine?.nage ?? "brasse"}
-                onChange={(e) =>
-                  maj({
-                    ...log,
-                    piscine: {
-                      fait: log.piscine?.fait ?? true,
-                      allersRetours: log.piscine?.allersRetours,
-                      nage: e.target.value
-                    }
-                  })
-                }
-              >
-                <option value="brasse">Brasse</option>
-                <option value="alterne">Alterné rapide/lent</option>
-                <option value="crawl">Crawl</option>
-                <option value="jambes">Jambes seules</option>
-              </select>
-            </label>
-          </div>
-
-          <p className="muted small">{seance.piscine.consigne}</p>
-          <div className="alert">
-            <strong>Règle épaule</strong>
-            <ul style={{ margin: "4px 0" }}>
-              {seance.piscine.reglesEpaule.map((r, i) => (
-                <li key={i}>{r}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      {feuille?.type === "serie" && (
+        <FeuilleSerie
+          exo={feuille.exo}
+          log={logDe(feuille.exo.id)}
+          serie={feuille.serie}
+          cran={data.exerciseState[feuille.exo.id]?.parVariante[logDe(feuille.exo.id).varianteId]?.cran}
+          onChange={(patch) => modifierSerie(feuille.exo, feuille.serie, patch)}
+          onValider={() => valider({ exo: feuille.exo, serie: feuille.serie })}
+          onCran={(c) => onCran(feuille.exo.id, logDe(feuille.exo.id).varianteId, c)}
+          onFermer={() => setFeuille(null)}
+        />
       )}
-
-      <button
-        className="btn btn-primary btn-lg btn-finish"
-        onClick={terminer}
-      >
-        Terminer la séance
-      </button>
-
-      {variantesPour && (
-        <VariantSheet
-          exo={variantesPour}
-          varianteActive={log.exercices.find((e) => e.exerciceId === variantesPour.id)!.varianteId}
-          etatParVariante={data.exerciseState[variantesPour.id]?.parVariante ?? {}}
-          onChoisir={(vid) => {
-            const l = structuredClone(log);
-            const el = l.exercices.find((e) => e.exerciceId === variantesPour.id)!;
-            // Les charges sont enregistrées sur la variante sélectionnée : des séries
-            // déjà cochées passeraient sur la nouvelle variante et fausseraient ses charges.
-            if (
-              el.series.some((s) => s.faite) &&
-              !window.confirm(
-                "Des séries sont déjà cochées : elles seront enregistrées sur la nouvelle variante. Elles vont être décochées pour éviter de mélanger les charges. Continuer ?"
-              )
-            )
-              return;
-            for (const s of el.series) s.faite = false;
-            el.varianteId = vid;
-            // Préremplir depuis la dernière charge connue de CETTE variante
-            const derniere = data.exerciseState[variantesPour.id]?.parVariante[vid]?.derniereCharge;
-            for (const s of el.series) if (!s.faite) s.charge = derniere;
-            maj(l);
-            setVariantesPour(null);
+      {feuille?.type === "machine" && (
+        <FeuilleMachine
+          bloc={liste[feuille.bloc]}
+          logs={liste[feuille.bloc].map((e) => logDe(e.id))}
+          etats={(id) => data.exerciseState[id]?.parVariante ?? {}}
+          separe={liste[feuille.bloc][0].superset ? log.separes?.includes(liste[feuille.bloc][0].superset!) ?? false : undefined}
+          onChoisir={choisirVariante}
+          onSeparer={() => {
+            const g = liste[feuille.bloc][0].superset!;
+            maj((l) => {
+              l.separes = l.separes?.includes(g) ? l.separes.filter((x) => x !== g) : [...(l.separes ?? []), g];
+            });
+            setFeuille(null);
           }}
-          onFermer={() => setVariantesPour(null)}
+          onPasser={(exo) => {
+            const l = maj((x) => {
+              const e = exoDans(x, exo.id);
+              e.saute = !e.saute;
+            });
+            setFeuille(null);
+            if (!serieSuivante(liste[feuille.bloc], l)) {
+              const n = blocSuivant(liste, feuille.bloc, l);
+              if (n !== null) setOuvertId(liste[n][0].id);
+            }
+          }}
+          onFermer={() => setFeuille(null)}
         />
       )}
     </div>
-  );
-}
-
-function RoutineBlock({
-  routineId,
-  timer,
-  fait,
-  onFait
-}: {
-  routineId: string;
-  timer: TimerApi;
-  fait: boolean;
-  onFait: (f: boolean) => void;
-}) {
-  const routine = getRoutine(routineId)!;
-  return (
-    <details className="card routine-card" open={!fait}>
-      <summary>
-        🛡 {routine.nom} <span className="muted">({routine.quand})</span>
-      </summary>
-      <ul className="routine-list">
-        {routine.items.map((it) => (
-          <li key={it.id}>
-            <strong>{it.nom}</strong> — {it.detail}
-            {it.mode === "duree" && it.dureeSec && (
-              <button className="btn btn-sm" onClick={() => timer.start(it.nom, it.dureeSec!, "exo")}>
-                ▶ {it.dureeSec} s
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <label className="check-label">
-        <input type="checkbox" checked={fait} onChange={(e) => onFait(e.target.checked)} />
-        Routine faite
-      </label>
-    </details>
   );
 }

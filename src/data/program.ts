@@ -227,7 +227,7 @@ export const SEANCES_SALLE: Seance[] = [
     id: "H",
     lettre: "1",
     nom: "Haut du corps",
-    dominante: "Dos, pectoraux, épaules, coiffe · ~55 min",
+    dominante: "Dos, pectoraux, épaules, coiffe",
     objectif:
       "Poussée et tirage dans la même séance, focus coiffe. 11 séries de tirage pour 6 de poussée : le ratio 2:1 protège l'épaule. Double progression : charge FIXE sur les 3 séries, haut de fourchette atteint partout → +2,5 kg la fois suivante. Développés : jamais plus lourd que 8-10 reps.",
     routineId: "routine-haut",
@@ -240,7 +240,7 @@ export const SEANCES_SALLE: Seance[] = [
     exercices: [
       {
         id: "pullover-activation",
-        nom: "Pull-over poulie bras tendus (activation dos)",
+        nom: "Pull-over à la poulie",
         mode: "reps",
         series: 2,
         repsMin: 12,
@@ -263,7 +263,7 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "tirage-vertical",
-        nom: "Tirage vertical prise neutre",
+        nom: "Tirage vertical",
         mode: "reps",
         series: 3,
         repsMin: 6,
@@ -313,6 +313,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 8,
         repsMax: 10,
         rpe: "2-3 reps en réserve — passe à 12,5 kg",
+        superset: "h-1",
         reposSec: 120,
         progression: "3×10 propres → +2,5 kg et retour à 8.",
         adaptations: "Omoplates serrées et basses contre le dossier.",
@@ -357,6 +358,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 8,
         repsMax: 10,
         rpe: "2 reps en réserve — passe à 42,5 kg",
+        superset: "h-1",
         reposSec: 90,
         progression: "3×10 propres → +2,5 kg.",
         adaptations: "Coudes vers les hanches, omoplates serrées 1 s en fin de mouvement.",
@@ -375,12 +377,13 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "dev-epaules",
-        nom: "Développé épaules (devant, prise neutre)",
+        nom: "Développé épaules",
         mode: "reps",
         series: 3,
         repsMin: 8,
         repsMax: 10,
         rpe: "2-3 reps en réserve — garde 15 kg sur les 3 séries",
+        superset: "h-2",
         reposSec: 90,
         progression: "3×10 propres → +2,5 kg.",
         adaptations: "Si gêne : remplacer par élévations poulie + face pull.",
@@ -417,12 +420,13 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "face-pull-h",
-        nom: "Face pull à la corde (remplace l'oiseau)",
+        nom: "Face pull à la corde",
         mode: "reps",
         series: 3,
         repsMin: 15,
         repsMax: 15,
         rpe: "2 reps en réserve",
+        superset: "h-2",
         reposSec: 60,
         adaptations:
           "Tire vers le front, coudes hauts, et termine en ouvrant les mains vers l'arrière : arrière d'épaule + coiffe en un seul mouvement.",
@@ -432,36 +436,8 @@ export const SEANCES_SALLE: Seance[] = [
         ]
       },
       {
-        id: "elev-lat-a",
-        nom: "Élévations latérales",
-        mode: "reps",
-        series: 3,
-        repsMin: 12,
-        repsMax: 15,
-        rpe: "1-2 reps en réserve",
-        reposSec: 60,
-        progression: "3×15 propres → cran suivant.",
-        variantes: [
-          {
-            id: "cable-lat",
-            rang: 1,
-            nom: "Poulie basse unilatérale",
-            machine: "Cable Station",
-            contrainte: "faible"
-          },
-          {
-            id: "halt-lat",
-            rang: 2,
-            nom: "Haltères",
-            materiel: "Haltères",
-            contrainte: "modérée",
-            note: "Pas au-dessus de l'horizontale."
-          }
-        ]
-      },
-      {
         id: "rotation-ext-a",
-        nom: "Rotation externe, coude au corps (prévention)",
+        nom: "Rotation externe",
         mode: "reps",
         series: 2,
         repsMin: 15,
@@ -484,6 +460,35 @@ export const SEANCES_SALLE: Seance[] = [
             contrainte: "faible"
           }
         ]
+      },
+      {
+        id: "elev-lat-a",
+        nom: "Élévations latérales",
+        mode: "reps",
+        series: 3,
+        repsMin: 12,
+        repsMax: 15,
+        rpe: "1-2 reps en réserve",
+        optionnel: true,
+        reposSec: 60,
+        progression: "3×15 propres → cran suivant.",
+        variantes: [
+          {
+            id: "cable-lat",
+            rang: 1,
+            nom: "Poulie basse unilatérale",
+            machine: "Cable Station",
+            contrainte: "faible"
+          },
+          {
+            id: "halt-lat",
+            rang: 2,
+            nom: "Haltères",
+            materiel: "Haltères",
+            contrainte: "modérée",
+            note: "Pas au-dessus de l'horizontale."
+          }
+        ]
       }
     ],
     cardio: undefined
@@ -494,7 +499,7 @@ export const SEANCES_SALLE: Seance[] = [
     id: "D",
     lettre: "2",
     nom: "Bras, avant-bras & grip",
-    dominante: "Biceps, triceps, avant-bras — prépa escalade · ~42 min",
+    dominante: "Biceps, triceps, avant-bras — prépa escalade",
     objectif:
       "Bras et surtout avant-bras. Les extenseurs de doigts sont EN PREMIER : c'est l'exercice qui prévient l'épitrochléite du grimpeur, et en fin de séance il ne se fait jamais. Repos courts partout : petits muscles, récupération rapide.",
     signauxArret: [
@@ -503,27 +508,6 @@ export const SEANCES_SALLE: Seance[] = [
     ],
     exercices: [
       {
-        id: "extenseurs-doigts",
-        nom: "Extenseurs de doigts (élastique) — EN PREMIER",
-        mode: "reps",
-        series: 2,
-        repsMin: 20,
-        repsMax: 20,
-        rpe: "Léger",
-        reposSec: 30,
-        sansCharge: true,
-        variantes: [
-          {
-            id: "elastique-doigts",
-            rang: 1,
-            nom: "Élastique à doigts (ouverture contre résistance)",
-            materiel: "Élastique à doigts ou gros élastique",
-            contrainte: "aucune",
-            note: "Prévention n°1 de l'épitrochléite. À faire aussi devant la télé."
-          }
-        ]
-      },
-      {
         id: "hammer-curl",
         nom: "Hammer curl",
         mode: "reps",
@@ -531,6 +515,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 8,
         repsMax: 10,
         rpe: "Repartir à 10 kg — ne pas remonter avant 3×10 propres",
+        superset: "d-1",
         reposSec: 60,
         variantes: [
           {
@@ -552,6 +537,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 12,
         repsMax: 15,
         rpe: "Échec autorisé sur la dernière",
+        superset: "d-1",
         reposSec: 60,
         variantes: [
           { id: "pushdown-rope", rang: 1, nom: "Pushdown rope", machine: "Cable Station + rope", contrainte: "faible" }
@@ -565,10 +551,33 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 10,
         repsMax: 12,
         rpe: "Repartir à 6 kg",
+        superset: "d-2",
         reposSec: 60,
         variantes: [
           { id: "curl-incline", rang: 1, nom: "Curl incliné haltères (banc 45-60°)", materiel: "Haltères + banc", contrainte: "faible" },
           { id: "curl-poulie-basse", rang: 2, nom: "Curl poulie basse", machine: "Cable Station", contrainte: "faible" }
+        ]
+      },
+      {
+        id: "extenseurs-doigts",
+        nom: "Extenseurs de doigts",
+        mode: "reps",
+        series: 2,
+        repsMin: 20,
+        repsMax: 20,
+        rpe: "Léger",
+        superset: "d-2",
+        reposSec: 30,
+        sansCharge: true,
+        variantes: [
+          {
+            id: "elastique-doigts",
+            rang: 1,
+            nom: "Élastique à doigts (ouverture contre résistance)",
+            materiel: "Élastique à doigts ou gros élastique",
+            contrainte: "aucune",
+            note: "Prévention n°1 de l'épitrochléite. À faire aussi devant la télé."
+          }
         ]
       },
       {
@@ -586,12 +595,13 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "wrist-curl",
-        nom: "Wrist curl (flexion poignet)",
+        nom: "Wrist curl",
         mode: "reps",
         series: 3,
         repsMin: 15,
         repsMax: 20,
         rpe: "Échec autorisé",
+        superset: "d-3",
         reposSec: 45,
         variantes: [
           { id: "wrist-halt", rang: 1, nom: "Haltères, avant-bras posés", materiel: "Haltères + banc", contrainte: "faible" }
@@ -599,12 +609,13 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "reverse-wrist-curl",
-        nom: "Reverse wrist curl (extension poignet)",
+        nom: "Reverse wrist curl",
         mode: "reps",
         series: 3,
         repsMin: 15,
         repsMax: 20,
         rpe: "1-2 reps en réserve",
+        superset: "d-3",
         reposSec: 45,
         variantes: [
           { id: "rwrist-halt", rang: 1, nom: "Haltères, avant-bras posés", materiel: "Haltères + banc", contrainte: "faible" }
@@ -617,6 +628,7 @@ export const SEANCES_SALLE: Seance[] = [
         series: 3,
         dureeCibleSec: 40,
         rpe: "Lourd, contrôlé — 30-45 s",
+        optionnel: true,
         reposSec: 60,
         progression: "+5 s par semaine.",
         variantes: [
@@ -634,7 +646,7 @@ export const SEANCES_SALLE: Seance[] = [
     id: "B",
     lettre: "3",
     nom: "Jambes volley",
-    dominante: "Détente, appuis, force des jambes, cheville · ~55 min",
+    dominante: "Détente, appuis, force des jambes, cheville",
     objectif:
       "Explosivité d'abord, à frais, puis force. Sauts : qualité avant quantité, réceptions silencieuses, genoux dans l'axe des pieds. Jamais à l'échec sur le bloc force : le volley doit rester frais. Pas de jambes dans les 48 h avant le volley.",
     routineId: "routine-jambes",
@@ -647,7 +659,7 @@ export const SEANCES_SALLE: Seance[] = [
     exercices: [
       {
         id: "cmj",
-        nom: "Saut vertical contre-mouvement (bras actifs)",
+        nom: "Saut vertical",
         mode: "reps",
         series: 4,
         repsMin: 3,
@@ -726,23 +738,6 @@ export const SEANCES_SALLE: Seance[] = [
         ]
       },
       {
-        id: "fente-bulgare",
-        nom: "Fente bulgare",
-        mode: "reps",
-        series: 3,
-        repsMin: 8,
-        repsMax: 8,
-        rpe: "2-3 reps en réserve",
-        reposSec: 90,
-        parCote: true,
-        progression: "3×8 propres par jambe → haltères suivants.",
-        variantes: [
-          { id: "bulgare-halt", rang: 1, nom: "Fente bulgare haltères, pied arrière sur banc", materiel: "Haltères + banc", contrainte: "faible" },
-          { id: "fente-arriere-halt", rang: 2, nom: "Fente arrière haltères", materiel: "Haltères", contrainte: "faible" },
-          { id: "split-squat-sol", rang: 3, nom: "Split squat sans surélévation", materiel: "Haltères", contrainte: "faible" }
-        ]
-      },
-      {
         id: "leg-curl",
         nom: "Leg curl assis",
         mode: "reps",
@@ -750,6 +745,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 10,
         repsMax: 12,
         rpe: "2 reps en réserve",
+        superset: "b-1",
         reposSec: 75,
         variantes: [
           {
@@ -772,17 +768,36 @@ export const SEANCES_SALLE: Seance[] = [
       },
       {
         id: "mollets",
-        nom: "Mollets debout (pause 1 s en haut)",
+        nom: "Mollets debout",
         mode: "reps",
         series: 3,
         repsMin: 12,
         repsMax: 15,
         rpe: "1-2 reps en réserve",
+        superset: "b-1",
         reposSec: 45,
         variantes: [
           { id: "tg-calf", rang: 1, nom: "Standing Calf Raise", machine: "Technogym Standing Calf Raise", contrainte: "aucune" },
           { id: "calf-presse", rang: 2, nom: "Presse en pointe de pied", machine: "Leg Press", contrainte: "aucune" },
           { id: "calf-halt", rang: 3, nom: "Mollets haltère unilatéral", materiel: "Haltère + marche", contrainte: "faible" }
+        ]
+      },
+      {
+        id: "fente-bulgare",
+        nom: "Fente bulgare",
+        mode: "reps",
+        series: 3,
+        repsMin: 8,
+        repsMax: 8,
+        rpe: "2-3 reps en réserve",
+        optionnel: true,
+        reposSec: 90,
+        parCote: true,
+        progression: "3×8 propres par jambe → haltères suivants.",
+        variantes: [
+          { id: "bulgare-halt", rang: 1, nom: "Fente bulgare haltères, pied arrière sur banc", materiel: "Haltères + banc", contrainte: "faible" },
+          { id: "fente-arriere-halt", rang: 2, nom: "Fente arrière haltères", materiel: "Haltères", contrainte: "faible" },
+          { id: "split-squat-sol", rang: 3, nom: "Split squat sans surélévation", materiel: "Haltères", contrainte: "faible" }
         ]
       }
     ],
@@ -794,7 +809,7 @@ export const SEANCES_SALLE: Seance[] = [
     id: "O",
     lettre: "+",
     nom: "Optionnelle — complément",
-    dominante: "2e passage pecs/dos/épaules, gainage, lombaires · ~45 min",
+    dominante: "2e passage pecs/dos/épaules, gainage, lombaires",
     objectif:
       "Seulement si tu as la motivation : elle fait passer pectoraux, dos et épaules à 2 fois par semaine. Elle ne doit JAMAIS fatiguer pour les autres séances : 3 reps en réserve, jamais d'échec. Au moins 48 h après la séance Haut du corps. Finir par 30 s d'étirements pectoraux et dorsaux.",
     routineId: "routine-optionnelle",
@@ -812,6 +827,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 10,
         repsMax: 12,
         rpe: "3 reps en réserve",
+        superset: "o-1",
         reposSec: 90,
         variantes: [
           { id: "tg-chestpress", rang: 1, nom: "Chest Press", machine: "Technogym Chest Press", contrainte: "faible" },
@@ -827,6 +843,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 10,
         repsMax: 12,
         rpe: "3 reps en réserve",
+        superset: "o-1",
         reposSec: 60,
         parCote: true,
         adaptations: "Entraînement technique : sur un seul bras, on sent beaucoup mieux le dos. Épaule basse, coude vers la hanche.",
@@ -843,6 +860,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 12,
         repsMax: 15,
         rpe: "2 reps en réserve — repars à 7,5 kg",
+        superset: "o-2",
         reposSec: 60,
         variantes: [
           {
@@ -876,6 +894,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 12,
         repsMax: 12,
         rpe: "3 reps en réserve",
+        superset: "o-2",
         reposSec: 60,
         adaptations: "Coudes à 45° du buste, tire vers le bas de la poitrine.",
         variantes: [
@@ -891,6 +910,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 12,
         repsMax: 12,
         rpe: "2-3 reps en réserve, mouvement contrôlé",
+        superset: "o-3",
         reposSec: 60,
         progression: "Poids du corps d'abord ; disque contre la poitrine ensuite.",
         variantes: [
@@ -912,27 +932,12 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 10,
         repsMax: 10,
         rpe: "Contrôlé",
+        superset: "o-3",
         reposSec: 45,
         parCote: true,
         variantes: [
           { id: "pallof-cable", rang: 1, nom: "Cable Station hauteur poitrine", machine: "Cable Station", contrainte: "faible" },
           { id: "pallof-elastique", rang: 2, nom: "Élastique fixé", materiel: "Élastique", contrainte: "faible" }
-        ]
-      },
-      {
-        id: "planche-laterale",
-        nom: "Planche latérale",
-        mode: "duree",
-        series: 2,
-        dureeCibleSec: 30,
-        rpe: "Tenue propre",
-        reposSec: 30,
-        sansCharge: true,
-        parCote: true,
-        progression: "+5 s par semaine.",
-        variantes: [
-          { id: "planche-lat-std", rang: 1, nom: "Sur l'avant-bras, corps gainé", contrainte: "aucune" },
-          { id: "planche-lat-genoux", rang: 2, nom: "Sur les genoux", contrainte: "aucune" }
         ]
       },
       {
@@ -947,6 +952,23 @@ export const SEANCES_SALLE: Seance[] = [
         variantes: [
           { id: "scaption-halt", rang: 1, nom: "Haltères légers", materiel: "Haltères 2-4 kg", contrainte: "faible" },
           { id: "scaption-elastique", rang: 2, nom: "Élastique sous les pieds", materiel: "Élastique", contrainte: "faible" }
+        ]
+      },
+      {
+        id: "planche-laterale",
+        nom: "Planche latérale",
+        mode: "duree",
+        series: 2,
+        dureeCibleSec: 30,
+        rpe: "Tenue propre",
+        optionnel: true,
+        reposSec: 30,
+        sansCharge: true,
+        parCote: true,
+        progression: "+5 s par semaine.",
+        variantes: [
+          { id: "planche-lat-std", rang: 1, nom: "Sur l'avant-bras, corps gainé", contrainte: "aucune" },
+          { id: "planche-lat-genoux", rang: 2, nom: "Sur les genoux", contrainte: "aucune" }
         ]
       }
     ],
@@ -966,7 +988,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
     id: "A",
     lettre: "A",
     nom: "Push (ancien programme)",
-    dominante: "Pectoraux, épaules, triceps · ~50 min",
+    dominante: "Pectoraux, épaules, triceps",
     objectif:
       "Force de poussée sans irriter la coiffe. Double progression : charge fixe, haut de fourchette sur les 3 séries → +2,5 kg. Développés : jamais plus lourd que 8-10 reps (protection coiffe).",
     routineId: "routine-epaule",
@@ -1176,7 +1198,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
     id: "C",
     lettre: "C",
     nom: "Pull (ancien programme)",
-    dominante: "Dos, arrière d'épaule, lombaires, grip · ~50 min",
+    dominante: "Dos, arrière d'épaule, lombaires, grip",
     objectif:
       "Tirage lourd en 6-8, équilibre des épaules, chaîne postérieure via l'extension 45°, grip pour l'escalade. Pas de biceps ici (concentrés sur la séance D).",
     routineId: "routine-epaule",
@@ -1327,7 +1349,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
     id: "E",
     lettre: "E",
     nom: "Optionnelle (ancien programme)",
-    dominante: "Chaîne postérieure, gainage, routines complètes · ~40 min",
+    dominante: "Chaîne postérieure, gainage, routines complètes",
     objectif:
       "Séance à faire quand tu as le temps. Elle rattrape ce que le format 1 h a fait sauter : extension lombaire, fessiers, gainage, routines épaule et cheville complètes.",
     routineId: "routine-complete",
@@ -1506,7 +1528,7 @@ export const SEANCES_MAISON: Seance[] = [
     id: "M1",
     lettre: "A",
     nom: "Bas du corps — quadriceps & fessiers",
-    dominante: "Quadriceps, fessiers, gainage · ~30-35 min",
+    dominante: "Quadriceps, fessiers, gainage",
     objectif: `En circuit de 2 à 3 tours, sans sauts, peu de place nécessaire. ${PROGRESSION_MAISON}`,
     routineId: "routine-maison-bas",
     routinePosition: "debut",
@@ -1613,7 +1635,7 @@ export const SEANCES_MAISON: Seance[] = [
     id: "M2",
     lettre: "B",
     nom: "Bas du corps — ischios & fessiers",
-    dominante: "Ischios, fessiers, gainage · ~30-35 min",
+    dominante: "Ischios, fessiers, gainage",
     objectif: `En circuit de 2 à 3 tours. Le Nordic réduit de moitié le risque de blessure des ischios. ${PROGRESSION_MAISON}`,
     routineId: "routine-maison-bas",
     routinePosition: "debut",
@@ -1740,7 +1762,7 @@ export const SEANCES_MAISON: Seance[] = [
     id: "M3",
     lettre: "C",
     nom: "Haut du corps, épaules & gainage",
-    dominante: "Dos, épaules, coiffe, gainage, équilibre · ~30-35 min",
+    dominante: "Dos, épaules, coiffe, gainage, équilibre",
     objectif: `Poignet toujours aligné avec l'avant-bras : si tenir une poignée gêne, passer la boucle autour des avant-bras. 2 tours si le temps manque. Séance tampon possible entre les deux séances jambes. ${PROGRESSION_MAISON}`,
     routineId: "routine-maison-haut",
     routinePosition: "debut",

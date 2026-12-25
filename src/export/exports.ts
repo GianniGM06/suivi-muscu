@@ -83,6 +83,12 @@ export function bilanPourClaude(data: AppData): string {
   const cardioFaits = sessions.filter((s) => s.cardio.fait).length;
   l.push(`**Cardio réalisé** : ${cardioFaits}/${sessions.length} séances`);
 
+  // Gênes : zone, nombre de séances, maximum. Jamais envoyées sur GitHub, seulement copiées à la demande.
+  const genes = new Map<string, number[]>();
+  for (const { gene } of sessions) if (gene?.note) genes.set(gene.zone, [...(genes.get(gene.zone) ?? []), gene.note]);
+  for (const [zone, notes] of genes)
+    l.push(`**Gêne ${zone.toLowerCase()}** : ${notes.length} séance(s), maximum ${Math.max(...notes)}/10`);
+
   // Charges de référence actuelles
   l.push("");
   l.push("## Charges de référence actuelles");

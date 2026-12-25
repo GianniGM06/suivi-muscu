@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Home } from "./components/Home";
 import { SessionScreen } from "./components/SessionScreen";
-import { SummaryScreen, type MajCharge } from "./components/SummaryScreen";
+import { SummaryScreen } from "./components/SummaryScreen";
 import { SuiviScreen } from "./components/SuiviScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
-import { TimerBar } from "./components/TimerBar";
 import { useTimer } from "./hooks/useTimer";
 import { lireIllisible, loadData, oublierIllisible, requestPersistentStorage, saveData } from "./storage";
-import { initSound } from "./sound";
+import { initSound, jouerFinChrono } from "./sound";
 import { appliquerPerformances, nbSeriesFaites } from "./seance";
 import { fusionner } from "./sync/fusion";
 import { configValide, synchroniser } from "./sync/github";
@@ -54,6 +53,17 @@ export default function App() {
     else racine.setAttribute("data-theme", theme);
   }, [data.settings.theme]);
 
+  const chronoFini = timer.state?.finished ?? false;
+  const { son } = data.settings;
+  useEffect(() => {
+    if (chronoFini && son) jouerFinChrono();
+  }, [chronoFini, son]);
+
+  // Chaque écran s'ouvre en haut, pas à la position de défilement du précédent.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [vue.nom]);
+
   const marquerModifie = (d: AppData): AppData =>
     ({ ...d, sync: { ...d.sync, statut: "local-modifie", lastError: undefined } });
 
@@ -70,19 +80,16 @@ export default function App() {
     setVue({ nom: "recap", session });
   };
 
-  const validerRecap = (session: SessionRecord, majs: MajCharge[], rpeGlobal?: number) => {
+  const noterGene = (sessionId: string, gene: SessionRecord["gene"]) =>
+    setData((d) => marquerModifie({ ...d, sessions: d.sessions.map((s) => (s.id === sessionId ? { ...s, gene } : s)) }));
+
+  const reglerCran = (exerciceId: string, varianteId: string, cran: number) =>
     setData((d) => {
-      const copie = structuredClone(d);
-      const rec = copie.sessions.find((s) => s.id === session.id);
-      if (rec) rec.rpeGlobal = rpeGlobal;
-      for (const m of majs) {
-        if (!m.appliquer) continue;
-        const st = (copie.exerciseState[m.exerciceId] ??= { varianteActive: m.varianteId, parVariante: {} });
-        (st.parVariante[m.varianteId] ??= {}).chargeReference = m.nouvelleCharge;
-      }
-      return marquerModifie(copie);
+      const exerciseState = structuredClone(d.exerciseState);
+      const st = (exerciseState[exerciceId] ??= { varianteActive: varianteId, parVariante: {} });
+      (st.parVariante[varianteId] ??= {}).cran = cran;
+      return marquerModifie({ ...d, exerciseState });
     });
-  };
 
   /** Synchronise les deux fichiers (salle + maison) et récupère ce qui n'existe que sur GitHub. */
   const lancerSync = async () => {
@@ -155,7 +162,7 @@ export default function App() {
         <div className="alert alert-globale" role="alert">
           <strong>Le téléphone refuse d'enregistrer tes données.</strong>
           <span>Exporte-les maintenant, puis libère de l'espace. Ne ferme pas l'app avant.</span>
-          <button className="btn" onClick={() => exportJsonComplet(data)}>⬇ Exporter mes données</button>
+          <button className="btn" onClick={() => exportJsonComplet(data)}>Exporter mes données</button>
         </div>
       )}
       {illisible !== null && vue.nom === "home" && (
@@ -166,7 +173,7 @@ export default function App() {
             className="btn"
             onClick={() => telecharger("suivi-muscu-illisible.txt", illisible.replace(/"token":\s*"[^"]*"?/g, '"token":""'), "text/plain")}
           >
-            ⬇ Télécharger l'ancien contenu
+            Télécharger l'ancien contenu
           </button>
           <button
             className="btn btn-ghost"
@@ -186,7 +193,8 @@ export default function App() {
           mode={mode}
           onStart={demarrer}
           onAbandonner={abandonner}
-          onNav={(v) => setVue({ nom: v === "suivi" ? "suivi" : "reglages" })}
+          syncEnCours={syncEnCours}
+          onSync={syncUtile ? lancerSync : undefined}
           onChangeMode={setMode}
         />
       )}
@@ -196,6 +204,7 @@ export default function App() {
           seanceId={vue.seanceId}
           timer={timer}
           onUpdateDraft={(draft) => setData((d) => ({ ...d, draft }))}
+          onCran={reglerCran}
           onFinish={terminerSession}
           onQuit={() => setVue({ nom: "home" })}
         />
@@ -205,7 +214,7 @@ export default function App() {
           data={data}
           session={vue.session}
           syncEnCours={syncEnCours}
-          onValider={(majs, rpe) => validerRecap(vue.session, majs, rpe)}
+          onGene={(gene) => noterGene(vue.session.id, gene)}
           onSauvegarderGithub={lancerSync}
           onAccueil={() => setVue({ nom: "home" })}
         />
@@ -214,7 +223,6 @@ export default function App() {
         <SuiviScreen
           data={data}
           onAjoutTest={(t) => setData((d) => marquerModifie({ ...d, tests: [...d.tests, t] }))}
-          onRetour={() => setVue({ nom: "home" })}
         />
       )}
       {vue.nom === "reglages" && (
@@ -227,17 +235,24 @@ export default function App() {
             })
           }
           onImport={importer}
-          onRetour={() => setVue({ nom: "home" })}
         />
       )}
 
-      {vue.nom === "home" && syncUtile && (
-        <button className="fab-sync" onClick={lancerSync} disabled={syncEnCours}>
-          {syncEnCours ? "…" : data.sessions.length > 0 ? "☁️ Sauvegarder sur GitHub" : "☁️ Restaurer depuis GitHub"}
-        </button>
+      {(vue.nom === "home" || vue.nom === "suivi" || vue.nom === "reglages") && (
+        <nav className="onglets" aria-label="Écrans">
+          {(
+            [
+              ["home", "Séances"],
+              ["suivi", "Progrès"],
+              ["reglages", "Réglages"]
+            ] as const
+          ).map(([nom, titre]) => (
+            <button key={nom} aria-current={vue.nom === nom ? "page" : undefined} onClick={() => setVue({ nom })}>
+              {titre}
+            </button>
+          ))}
+        </nav>
       )}
-
-      <TimerBar timer={timer} son={data.settings.son} />
     </>
   );
 }
