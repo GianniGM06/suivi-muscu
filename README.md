@@ -96,6 +96,8 @@ d'en régénérer un et de le recoller dans les Réglages.
 
 - **Réglages → Export JSON complet** : toutes les données locales (SANS le token). À faire
   chaque mois — l'app te le rappelle. Stocke le fichier dans iCloud/Fichiers.
+- **Nouveau téléphone ou données perdues** : remplis Réglages → Sauvegarde GitHub, puis touche
+  **Restaurer depuis GitHub** à l'accueil. Les notes et gênes, jamais envoyées, ne reviennent que par un export JSON complet.
 - **Réglages → Importer un JSON** : aperçu puis **Fusionner** (ajoute ce qui manque) ou
   **Remplacer** (écrase tout ; la config GitHub actuelle est conservée).
 - **Export CSV** : séances + charges de référence, pour Excel.
@@ -153,7 +155,7 @@ suivi-muscu/
 
 - Pas de vibration sur Safari iOS → signal de fin = flash visuel plein écran.
 - Aucun signal de chrono pendant que l'écran est verrouillé (limite iOS sans notifications).
-- Un seul appareil : en cas de conflit, on choisit une version, pas de fusion fine.
+- La sauvegarde fusionne le téléphone et GitHub : une séance présente d'un seul côté est gardée. Une séance ne peut donc pas encore être supprimée depuis l'app.
 - Le dépôt étant public, `data/suivi.json` (séances, charges, tests) est public. Rien d'autre n'y part.
 
 *Cette application ne fournit aucun diagnostic médical. En cas de douleur qui persiste ou augmente : professionnel de santé.*

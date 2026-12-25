@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { AppData, Settings } from "../types";
+import { lireSauvegarde, type SauvegardeLue } from "../sync/fusion";
 import { bilanPourClaude, exportCsv, exportJsonComplet } from "../export/exports";
 
 export function SettingsScreen({
@@ -22,7 +23,7 @@ export function SettingsScreen({
   const [token, setToken] = useState("");
   const [tokenSaisi, setTokenSaisi] = useState(false);
   const [copie, setCopie] = useState(false);
-  const [importApercu, setImportApercu] = useState<AppData | null>(null);
+  const [importApercu, setImportApercu] = useState<SauvegardeLue | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const enregistrer = () => {
@@ -144,12 +145,12 @@ export function SettingsScreen({
               const f = e.target.files?.[0];
               if (!f) return;
               try {
-                const parsed = JSON.parse(await f.text()) as AppData;
-                if (parsed.schemaVersion !== 1 || !Array.isArray(parsed.sessions)) {
+                const lue = lireSauvegarde(JSON.parse(await f.text()));
+                if (!lue) {
                   alert("Fichier invalide : ce n'est pas une sauvegarde Suivi Muscu.");
                   return;
                 }
-                setImportApercu(parsed);
+                setImportApercu(lue);
               } catch {
                 alert("Fichier JSON illisible.");
               }
@@ -165,21 +166,30 @@ export function SettingsScreen({
             <div className="sheet-head"><h3>Aperçu de l'import</h3></div>
             <div className="sheet-body">
               <p>
-                {importApercu.sessions.length} séance(s) · {importApercu.tests.length} test(s) ·{" "}
-                {Object.keys(importApercu.exerciseState).length} exercice(s) avec charges.
+                {importApercu.data.sessions.length} séance(s) · {importApercu.data.tests.length} test(s) ·{" "}
+                {Object.keys(importApercu.data.exerciseState).length} exercice(s) avec charges.
               </p>
               <p className="muted small">
                 <strong>Fusionner</strong> : ajoute les séances/tests absents, garde tes charges actuelles
-                en cas de doublon. <strong>Remplacer</strong> : écrase toutes les données locales (le token
-                et la config GitHub actuels sont conservés).
+                en cas de doublon.{" "}
+                {importApercu.partielle ? (
+                  "Ce fichier vient de GitHub : il ne contient ni notes ni réglages, il peut seulement être fusionné."
+                ) : (
+                  <>
+                    <strong>Remplacer</strong> : écrase toutes les données locales (le token et la config
+                    GitHub actuels sont conservés).
+                  </>
+                )}
               </p>
               <div className="btn-col">
-                <button className="btn btn-primary" onClick={() => { onImport(importApercu, "fusionner"); setImportApercu(null); }}>
+                <button className="btn btn-primary" onClick={() => { onImport(importApercu.data, "fusionner"); setImportApercu(null); }}>
                   Fusionner avec mes données
                 </button>
-                <button className="btn" onClick={() => { onImport(importApercu, "remplacer"); setImportApercu(null); }}>
-                  Remplacer mes données
-                </button>
+                {!importApercu.partielle && (
+                  <button className="btn" onClick={() => { onImport(importApercu.data, "remplacer"); setImportApercu(null); }}>
+                    Remplacer mes données
+                  </button>
+                )}
                 <button className="btn btn-ghost" onClick={() => setImportApercu(null)}>Annuler</button>
               </div>
             </div>

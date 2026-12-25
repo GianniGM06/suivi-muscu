@@ -1,7 +1,8 @@
 import type { AppData } from "../types";
+import { jourLocal } from "../dates";
 import { getExercice, getSeance, libelleExoVariante, TESTS } from "../data/program";
 
-function telecharger(nom: string, contenu: string, type: string): void {
+export function telecharger(nom: string, contenu: string, type: string): void {
   const blob = new Blob([contenu], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -16,7 +17,7 @@ export function exportJsonComplet(data: AppData): void {
   const copie = JSON.parse(JSON.stringify(data)) as AppData;
   copie.settings.github.token = ""; // le token ne sort jamais de l'appareil
   telecharger(
-    `suivi-muscu-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`,
+    `suivi-muscu-sauvegarde-${jourLocal(new Date())}.json`,
     JSON.stringify(copie, null, 2),
     "application/json"
   );
@@ -32,7 +33,7 @@ export function exportCsv(data: AppData): void {
       e.series.forEach((set, i) => {
         lignes.push(
           [
-            s.dateDebut.slice(0, 10),
+            jourLocal(s.dateDebut),
             s.type,
             exo?.nom ?? e.exerciceId,
             e.varianteId,
@@ -58,7 +59,7 @@ export function exportCsv(data: AppData): void {
     }
   }
   telecharger(
-    `suivi-muscu-seances-${new Date().toISOString().slice(0, 10)}.csv`,
+    `suivi-muscu-seances-${jourLocal(new Date())}.csv`,
     "﻿" + lignes.join("\n"),
     "text/csv;charset=utf-8"
   );
@@ -69,8 +70,8 @@ export function bilanPourClaude(data: AppData): string {
   const sessions = data.sessions.filter((s) => s.statut === "terminee");
   if (sessions.length === 0) return "Aucune séance terminée pour le moment.";
 
-  const debut = sessions[0].dateDebut.slice(0, 10);
-  const fin = sessions[sessions.length - 1].dateDebut.slice(0, 10);
+  const debut = jourLocal(sessions[0].dateDebut);
+  const fin = jourLocal(sessions[sessions.length - 1].dateDebut);
   const parType = new Map<string, number>();
   for (const s of sessions) parType.set(s.type, (parType.get(s.type) ?? 0) + 1);
 
@@ -101,7 +102,7 @@ export function bilanPourClaude(data: AppData): string {
     for (const t of data.tests.slice(-12)) {
       const def = TESTS.find((d) => d.id === t.testId);
       l.push(
-        `- ${t.date.slice(0, 10)} — ${def?.nom ?? t.testId} : ${t.valeur} ${t.unite}${t.chargeFixe ? ` @ ${t.chargeFixe} kg` : ""}`
+        `- ${jourLocal(t.date)} — ${def?.nom ?? t.testId} : ${t.valeur} ${t.unite}${t.chargeFixe ? ` @ ${t.chargeFixe} kg` : ""}`
       );
     }
   }

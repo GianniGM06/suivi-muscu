@@ -160,6 +160,7 @@ details.card summary { cursor: pointer; font-weight: 600; min-height: 28px; }
   border-radius: 12px; padding: 12px; margin: 10px 0;
   display: flex; flex-direction: column; gap: 8px;
 }
+.alert-globale { max-width: 532px; margin: max(12px, env(safe-area-inset-top)) auto 0; }
 .alert-inline { color: var(--err); font-size: 0.85rem; }
 
 /* ==== Séance ==== */

@@ -1,16 +1,17 @@
 import { getOrdre, getSeances } from "../data/program";
 import type { AppData, Mode, SeanceId } from "../types";
 import { nomSeance } from "../export/exports";
+import { dateHeureLocale, jourLocal } from "../dates";
 
 function joursConsecutifsEntrainement(data: AppData): number {
   const jours = new Set(
-    data.sessions.filter((s) => s.statut === "terminee").map((s) => s.dateDebut.slice(0, 10))
+    data.sessions.filter((s) => s.statut === "terminee").map((s) => jourLocal(s.dateDebut))
   );
   let n = 0;
   const d = new Date();
   for (;;) {
     d.setDate(d.getDate() - 1);
-    if (jours.has(d.toISOString().slice(0, 10))) n++;
+    if (jours.has(jourLocal(d))) n++;
     else break;
   }
   return n;
@@ -20,12 +21,14 @@ export function Home({
   data,
   mode,
   onStart,
+  onAbandonner,
   onNav,
   onChangeMode
 }: {
   data: AppData;
   mode: Mode;
   onStart: (id: SeanceId) => void;
+  onAbandonner: () => void;
   onNav: (v: "suivi" | "reglages") => void;
   onChangeMode: (m: Mode) => void;
 }) {
@@ -53,7 +56,7 @@ export function Home({
   const sync = data.sync;
   const syncBadge =
     sync.statut === "ok"
-      ? { cls: "badge-ok", txt: `✅ Sauvegardé ${sync.lastSyncAt?.slice(0, 16).replace("T", " ") ?? ""}` }
+      ? { cls: "badge-ok", txt: `✅ Sauvegardé ${sync.lastSyncAt ? dateHeureLocale(sync.lastSyncAt) : ""}` }
       : sync.statut === "local-modifie"
         ? { cls: "badge-warn", txt: "🟡 Données locales à sauvegarder" }
         : sync.statut === "erreur"
@@ -61,7 +64,7 @@ export function Home({
           : { cls: "badge-neutral", txt: "— Jamais sauvegardé sur GitHub" };
 
   const derniereParType = new Map<string, string>();
-  for (const s of terminees) derniereParType.set(s.type, s.dateDebut.slice(0, 10));
+  for (const s of terminees) derniereParType.set(s.type, jourLocal(s.dateDebut));
 
   return (
     <div className="screen">
@@ -92,9 +95,12 @@ export function Home({
       )}
 
       {data.draft && (
-        <button className="card card-resume" onClick={() => onStart(data.draft!.type)}>
-          ▶ Reprendre la séance {nomSeance(data.draft.type)} en cours
-        </button>
+        <>
+          <button className="card card-resume" onClick={() => onStart(data.draft!.type)}>
+            ▶ Reprendre la séance {nomSeance(data.draft.type)} en cours
+          </button>
+          <button className="btn btn-sm btn-ghost" onClick={onAbandonner}>Abandonner cette séance</button>
+        </>
       )}
 
       <p className="suggestion">

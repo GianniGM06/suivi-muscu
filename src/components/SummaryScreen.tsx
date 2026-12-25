@@ -16,12 +16,14 @@ export function SummaryScreen({
   session,
   onValider,
   onSauvegarderGithub,
+  onAccueil,
   syncEnCours
 }: {
   data: AppData;
   session: SessionRecord;
   onValider: (majs: MajCharge[], rpeGlobal?: number) => void;
   onSauvegarderGithub: () => void;
+  onAccueil: () => void;
   syncEnCours: boolean;
 }) {
   const [rpeGlobal, setRpeGlobal] = useState<number | undefined>(session.rpeGlobal);
@@ -50,7 +52,7 @@ export function SummaryScreen({
 
   const [majs, setMajs] = useState(majsInitiales);
 
-  const nbExos = session.exercices.filter((e) => !e.saute).length;
+  const nbExos = session.exercices.filter((e) => !e.saute && e.series.some((s) => s.faite)).length;
   const nbSautes = session.exercices.filter((e) => e.saute).length;
   const seriesIncompletes = session.exercices
     .filter((e) => !e.saute)
@@ -66,7 +68,7 @@ export function SummaryScreen({
       <div className="card">
         <h3>{nomSeance(session.type)}</h3>
         <p>
-          {nbExos} exercices réalisés{nbSautes > 0 ? ` · ${nbSautes} sauté(s)` : ""} · cardio :{" "}
+          {nbExos} exercice{nbExos > 1 ? "s" : ""} réalisé{nbExos > 1 ? "s" : ""}{nbSautes > 0 ? ` · ${nbSautes} sauté(s)` : ""} · cardio :{" "}
           {session.cardio.fait ? "fait" : "non fait"} · routine : {session.routineFaite ? "faite" : "non faite"}
         </p>
         {seriesIncompletes.length > 0 && (
@@ -125,9 +127,19 @@ export function SummaryScreen({
               tests) sont envoyées. Gênes et notes restent sur cet appareil.
             </p>
           </div>
-          <button className="btn btn-primary btn-lg" onClick={onSauvegarderGithub} disabled={syncEnCours}>
-            {syncEnCours ? "Sauvegarde en cours…" : "☁️ Sauvegarder sur GitHub"}
-          </button>
+          {data.sync.statut === "erreur" && (
+            <div className="alert" role="alert">⚠️ Sauvegarde GitHub échouée : {data.sync.lastError}</div>
+          )}
+          <div className="btn-col">
+            {data.sync.statut === "ok" ? (
+              <p role="status">✅ Sauvegardé sur GitHub.</p>
+            ) : (
+              <button className="btn btn-primary btn-lg" onClick={onSauvegarderGithub} disabled={syncEnCours}>
+                {syncEnCours ? "Sauvegarde en cours…" : "☁️ Sauvegarder sur GitHub"}
+              </button>
+            )}
+            <button className="btn btn-lg" onClick={onAccueil}>Retour à l'accueil</button>
+          </div>
         </>
       )}
     </div>

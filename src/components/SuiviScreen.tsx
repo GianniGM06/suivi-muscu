@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getExercice, libelleExoVariante, SEANCES, TESTS } from "../data/program";
 import type { AppData, TestRecord } from "../types";
 import { nomSeance } from "../export/exports";
+import { dateHeureLocale, jourLocal } from "../dates";
 
 type Onglet = "historique" | "charges" | "tests";
 
@@ -38,7 +39,7 @@ export function SuiviScreen({
       <div className="card">
         <p className="muted small">
           Dernière sauvegarde GitHub :{" "}
-          {data.sync.lastSyncAt ? data.sync.lastSyncAt.slice(0, 16).replace("T", " ") : "jamais"}
+          {data.sync.lastSyncAt ? dateHeureLocale(data.sync.lastSyncAt) : "jamais"}
           {data.sync.statut === "local-modifie" && " · 🟡 modifications locales non sauvegardées"}
           {data.sync.statut === "erreur" && ` · ⚠️ ${data.sync.lastError}`}
         </p>
@@ -57,7 +58,7 @@ function Historique({ data }: { data: AppData }) {
         return (
           <details key={s.id} className="card">
             <summary>
-              <strong>{s.dateDebut.slice(0, 10)}</strong> — {nomSeance(s.type)} · {faites} séries
+              <strong>{jourLocal(s.dateDebut)}</strong> — {nomSeance(s.type)} · {faites} séries
               {s.cardio.fait ? " · cardio ✔" : ""}
             </summary>
             <ul>
@@ -117,7 +118,7 @@ function Charges({ data }: { data: AppData }) {
                         {v.meilleurePerf && (
                           <>
                             {" "}· Meilleure performance : {v.meilleurePerf.valeur} {v.meilleurePerf.unite} (
-                            {v.meilleurePerf.date.slice(0, 10)})
+                            {jourLocal(v.meilleurePerf.date)})
                           </>
                         )}
                       </p>
@@ -196,7 +197,7 @@ function Tests({ data, onAjoutTest }: { data: AppData; onAjoutTest: (t: TestReco
             <ul>
               {historique.map((h) => (
                 <li key={h.id}>
-                  {h.date.slice(0, 10)} : {h.valeur} {h.unite}
+                  {jourLocal(h.date)} : {h.valeur} {h.unite}
                   {h.chargeFixe ? ` @ ${h.chargeFixe} kg` : ""}
                 </li>
               ))}
