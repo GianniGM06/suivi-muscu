@@ -1,12 +1,17 @@
 import { lazy, Suspense } from "react";
 import { getDemo } from "../3d/demos";
 import { getConseil, REGLE_COMMUNE } from "../data/conseils";
-import { cranParDefaut, nombre } from "../progression";
+import { aCharge, cranParDefaut, nombre } from "../progression";
 import type { Exercice, ExoLog, SetLog, VarianteState } from "../types";
 import { Feuille } from "./Feuille";
 import { Pas } from "./Pas";
 
-const Demo3D = lazy(() => import("./Demo3D"));
+// Après une mise à jour, l'ancien fichier peut avoir disparu : la fiche doit rester lisible.
+const Demo3D = lazy(() =>
+  import("./Demo3D").catch(() => ({
+    default: () => <div className="demo"><p>La 3D ne se charge pas. Ferme et rouvre l'app pour la retrouver.</p></div>
+  }))
+);
 const CRANS = [1, 1.25, 2, 2.5, 5];
 
 export function FeuilleGeste({ exo, varianteId, onFermer }: { exo: Exercice; varianteId: string; onFermer: () => void }) {
@@ -75,9 +80,10 @@ export function FeuilleSerie({
   const s = log.series[serie];
   const pas = cran ?? cranParDefaut(exo.variantes.find((v) => v.id === log.varianteId));
   const reps = exo.mode === "reps";
+  const kilos = aCharge(exo, log.varianteId);
   return (
     <Feuille titre={`${exo.nom}, série ${serie + 1}`} onFermer={onFermer}>
-      {!exo.sansCharge && (
+      {kilos && (
         <>
           <Pas label="Charge" unite="kg" valeur={s.charge} pas={pas} onChange={(charge) => onChange({ charge })} />
           <div className="crans" role="group" aria-label="Plus petit saut de charge">
@@ -93,7 +99,7 @@ export function FeuilleSerie({
       ) : (
         <Pas label="Durée" unite="secondes" valeur={s.dureeSec} pas={5} onChange={(d) => onChange({ dureeSec: d })} />
       )}
-      {!exo.sansCharge && !s.faite && <p className="doux petit">La charge s'applique aussi aux séries suivantes.</p>}
+      {kilos && !s.faite && <p className="doux petit">La charge s'applique aussi aux séries suivantes.</p>}
       <button className="principal" onClick={onFermer}>C'est bon</button>
       <button
         className="lien large"
@@ -159,7 +165,11 @@ export function FeuilleMachine({
               );
             })}
           <button className="lien large" onClick={() => onPasser(exo)}>
-            {logs[i].saute ? "Remettre dans la séance" : "Passer aujourd'hui"}
+            {logs[i].saute
+              ? "Remettre dans la séance"
+              : logs[i].series.some((s) => s.faite)
+                ? "Arrêter là, garder les séries faites"
+                : "Passer aujourd'hui"}
           </button>
         </section>
       ))}

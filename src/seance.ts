@@ -1,6 +1,6 @@
 // Logique d'une séance, sans interface : création, reprise d'un brouillon, performances.
 
-import { chargeDeTravail, cranParDefaut, objectif, type Objectif } from "./progression";
+import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, objectif, type Objectif } from "./progression";
 import type { AppData, Exercice, ExoLog, Seance, SessionRecord, SetLog } from "./types";
 
 export function nbSeriesFaites(session: SessionRecord): number {
@@ -13,8 +13,12 @@ function varianteParDefaut(exo: Exercice): string {
   return exo.variantes.filter((v) => !v.interdit).sort((a, b) => a.rang - b.rang)[0].id;
 }
 
-export function objectifDuJour(exo: Exercice, varianteId: string, data: AppData): Objectif {
-  const cran = data.exerciseState[exo.id]?.parVariante[varianteId]?.cran;
+export function objectifDuJour(
+  exo: Exercice,
+  varianteId: string,
+  data: AppData,
+  cran = data.exerciseState[exo.id]?.parVariante[varianteId]?.cran
+): Objectif {
   return objectif(exo, varianteId, data.sessions, cran ?? cranParDefaut(exo.variantes.find((v) => v.id === varianteId)));
 }
 
@@ -24,7 +28,7 @@ export function seriesPrevues(exo: Exercice, varianteId: string, data: AppData):
   // Historique vide mais charge connue (données restaurées d'une ancienne version)
   const charge = o.charge ?? data.exerciseState[exo.id]?.parVariante[varianteId]?.derniereCharge;
   return o.valeurs.map((n) => ({
-    charge: exo.sansCharge ? undefined : charge,
+    charge: aCharge(exo, varianteId) ? charge : undefined,
     reps: exo.mode === "reps" ? n : undefined,
     dureeSec: exo.mode === "duree" ? n : undefined,
     faite: false
@@ -99,6 +103,31 @@ export function appliquerPerformances(data: AppData, session: SessionRecord): Ap
       vs.meilleurePerf = { valeur: max, unite, date };
   }
   return { ...data, exerciseState };
+}
+
+/** Abandonne la suite d'un exercice : les séries faites restent, sinon il est noté passé. */
+export function passer(log: ExoLog): void {
+  if (log.series.some((s) => s.faite)) log.series = log.series.filter((s) => s.faite);
+  else log.saute = !log.saute;
+}
+
+/** Remet les séries à faire sur le nouvel objectif, sauf celles réglées à la main. */
+export function changerCran(log: ExoLog, exo: Exercice, data: AppData, cran: number): void {
+  const ancien = objectifDuJour(exo, log.varianteId, data);
+  const nouveau = objectifDuJour(exo, log.varianteId, data, cran);
+  log.series.forEach((s, i) => {
+    if (s.faite || s.charge === undefined || s.charge !== ancien.charge) return;
+    s.charge = nouveau.charge;
+    if (exo.mode === "reps" && s.reps === ancien.valeurs[i]) s.reps = nouveau.valeurs[i];
+  });
+}
+
+/** Exercices terminés au format complet dont le ressenti manque. Déduit du brouillon : survit à un rechargement. */
+export function ressentisManquants(seance: Seance, session: SessionRecord): Exercice[] {
+  return seance.exercices.filter((exo) => {
+    const log = logDe(session, exo.id);
+    return demandeRessenti(exo) && !log.saute && !log.effort && log.series.length >= exo.series && log.series.every((s) => s.faite);
+  });
 }
 
 // ===== Déroulé : blocs, série suivante, durée =====

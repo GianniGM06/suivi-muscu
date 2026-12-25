@@ -11,6 +11,7 @@ export interface Variante {
   contrainte: Contrainte;
   note?: string;
   interdit?: boolean;
+  sansCharge?: boolean; // élastique, poids du corps : rien à saisir en kg
 }
 
 export type ModeExo = "reps" | "duree";

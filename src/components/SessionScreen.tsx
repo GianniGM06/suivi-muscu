@@ -4,16 +4,19 @@ import { getConseil } from "../data/conseils";
 import { getRoutine, getSeance } from "../data/program";
 import { useEcranAllume } from "../hooks/useEcranAllume";
 import type { TimerApi } from "../hooks/useTimer";
-import { demandeRessenti, formatValeurs, nombre, type Objectif } from "../progression";
+import { aCharge, formatValeurs, nombre, type Objectif } from "../progression";
 import {
   blocs,
   blocSuivant,
   cloturer,
   nbSeriesFaites,
+  changerCran,
   nouvelleSession,
   objectifDuJour,
   reconcilierBrouillon,
+  passer,
   reposApres,
+  ressentisManquants,
   secondesRestantes,
   serieSuivante,
   seriesPrevues,
@@ -35,9 +38,9 @@ const EFFORTS: [Effort, string, string][] = [
 
 const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function decrire(exo: Exercice, s: SetLog): string {
+function decrire(exo: Exercice, s: SetLog, varianteId: string): string {
   const v = exo.mode === "reps" ? `${s.reps ?? "–"}` : `${s.dureeSec ?? "–"} s`;
-  if (exo.sansCharge) return exo.mode === "reps" ? `${v} reps` : v;
+  if (!aCharge(exo, varianteId)) return exo.mode === "reps" ? `${v} reps` : v;
   return `${s.charge === undefined ? "–" : nombre(s.charge)} kg × ${v}`;
 }
 
@@ -78,8 +81,7 @@ export function SessionScreen({
     return liste[i ?? 0][0].id;
   });
   const [feuille, setFeuille] = useState<FeuilleOuverte | null>(null);
-  /** Exercices terminés dont on demande le ressenti, pendant le repos. */
-  const [aNoter, setANoter] = useState<string[]>([]);
+  const [echauffementFerme, setEchauffementFerme] = useState(false);
   const carteOuverte = useRef<HTMLElement>(null);
   const premierRendu = useRef(true);
   useEcranAllume(log.demarree === true);
@@ -120,8 +122,6 @@ export function SessionScreen({
     const repos = reposApres(liste[i], visee, l);
     if (repos > 0) timer.start(`Repos, ${exo.nom}`, repos);
     else timer.dismiss();
-    if (demandeRessenti(exo) && exoDans(l, exo.id).series.every((s) => s.faite))
-      setANoter((n) => [...n.filter((id) => id !== exo.id), exo.id]);
     if (serieSuivante(liste[i], l)) setOuvertId(liste[i][0].id);
     else {
       const n = blocSuivant(liste, i, l);
@@ -133,15 +133,14 @@ export function SessionScreen({
     maj((l) => {
       const series = exoDans(l, exo.id).series;
       Object.assign(series[serie], patch);
+      if (patch.faite === false) delete exoDans(l, exo.id).effort;
       if ("charge" in patch) for (const s of series.slice(serie + 1)) if (!s.faite) s.charge = patch.charge;
     });
 
-  const noter = (id: string, effort: Effort) => {
+  const noter = (id: string, effort: Effort) =>
     maj((l) => {
       exoDans(l, id).effort = effort;
     });
-    setANoter((n) => n.filter((x) => x !== id));
-  };
 
   const choisirVariante = (exo: Exercice, varianteId: string) => {
     const actuel = logDe(exo.id);
@@ -168,8 +167,14 @@ export function SessionScreen({
 
   // Première fois sur une machine : la charge se choisit avant de valider, sinon rien ne serait suivi.
   const sansCharge =
-    suivante && !suivante.exo.sansCharge && logDe(suivante.exo.id).series[suivante.serie].charge === undefined;
-  const echauffement = routine !== undefined && !log.routineFaite && faites === 0;
+    suivante && aCharge(suivante.exo, logDe(suivante.exo.id).varianteId) && logDe(suivante.exo.id).series[suivante.serie].charge === undefined;
+  const echauffement = routine !== undefined && !log.routineFaite && faites === 0 && !echauffementFerme;
+
+  // Toucher un exercice ferme l'échauffement sans le déclarer fait.
+  const ouvrir = (id: string) => {
+    if (log.demarree) setEchauffementFerme(true);
+    setOuvertId(id);
+  };
 
   const carte = (bloc: Exercice[], i: number) => {
     const logs = bloc.map((e) => logDe(e.id));
@@ -179,7 +184,7 @@ export function SessionScreen({
     if (!estOuvert) {
       const passe = logs.every((l) => l.saute);
       return (
-        <button key={bloc[0].id} className={`ligne ${fini ? "ligne-faite" : ""}`} onClick={() => setOuvertId(bloc[0].id)}>
+        <button key={bloc[0].id} className={`ligne ${fini ? "ligne-faite" : ""}`} onClick={() => ouvrir(bloc[0].id)}>
           {bloc.map((e, k) => {
             const n = logs[k].series.filter((s) => s.faite).length;
             const o = logs[k].series;
@@ -222,13 +227,13 @@ export function SessionScreen({
                     <button
                       key={serie}
                       className={`serie ${x.faite ? "serie-faite" : ""} ${suivante?.exo.id === e.id && suivante.serie === serie ? "serie-active" : ""}`}
-                      aria-label={`${e.nom}, série ${serie + 1}, ${decrire(e, x)}, ${x.faite ? "faite" : "à faire"}. Modifier`}
+                      aria-label={`${e.nom}, série ${serie + 1}, ${decrire(e, x, l.varianteId)}, ${x.faite ? "faite" : "à faire"}. Modifier`}
                       onClick={() => setFeuille({ type: "serie", exo: e, serie })}
                     >
                       <b className="chiffres">{e.mode === "reps" ? x.reps ?? "–" : `${x.dureeSec ?? "–"} s`}</b>
                       <small className="chiffres">
                         {x.faite && "✓ "}
-                        {e.sansCharge ? (e.mode === "reps" ? "reps" : "") : x.charge === undefined ? "charge ?" : `${nombre(x.charge)} kg`}
+                        {!aCharge(e, l.varianteId) ? (e.mode === "reps" ? "reps" : "") : x.charge === undefined ? "charge ?" : `${nombre(x.charge)} kg`}
                       </small>
                     </button>
                   ))}
@@ -248,7 +253,7 @@ export function SessionScreen({
 
   const reguliers = liste.map((b, i) => [b, i] as const).filter(([b]) => !b[0].optionnel);
   const optionnels = liste.map((b, i) => [b, i] as const).filter(([b]) => b[0].optionnel);
-  const noteEnCours = aNoter[0] ? seance.exercices.find((e) => e.id === aNoter[0]) : undefined;
+  const noteEnCours = ressentisManquants(seance, log)[0];
   const t = timer.state;
 
   return (
@@ -284,8 +289,10 @@ export function SessionScreen({
         ) : (
           <button
             className={`ligne ${log.routineFaite ? "ligne-faite" : ""}`}
-            aria-pressed={log.routineFaite}
-            onClick={() => maj((l) => void (l.routineFaite = !l.routineFaite))}
+            onClick={() => {
+              setEchauffementFerme(false);
+              maj((l) => void (l.routineFaite = false));
+            }}
           >
             <span className="ligne-exo">
               <span>{routine.nom}</span>
@@ -367,7 +374,7 @@ export function SessionScreen({
                 {suivante.exo.nom}, série {suivante.serie + 1}
               </small>
               <span className="chiffres">
-                {sansCharge ? "Choisir la charge" : `Valider ${decrire(suivante.exo, logDe(suivante.exo.id).series[suivante.serie])}`}
+                {sansCharge ? "Choisir la charge" : `Valider ${decrire(suivante.exo, logDe(suivante.exo.id).series[suivante.serie], logDe(suivante.exo.id).varianteId)}`}
               </span>
             </button>
           </div>
@@ -388,7 +395,10 @@ export function SessionScreen({
           cran={data.exerciseState[feuille.exo.id]?.parVariante[logDe(feuille.exo.id).varianteId]?.cran}
           onChange={(patch) => modifierSerie(feuille.exo, feuille.serie, patch)}
           onValider={() => valider({ exo: feuille.exo, serie: feuille.serie })}
-          onCran={(c) => onCran(feuille.exo.id, logDe(feuille.exo.id).varianteId, c)}
+          onCran={(c) => {
+            maj((l) => changerCran(exoDans(l, feuille.exo.id), feuille.exo, data, c));
+            onCran(feuille.exo.id, logDe(feuille.exo.id).varianteId, c);
+          }}
           onFermer={() => setFeuille(null)}
         />
       )}
@@ -408,8 +418,7 @@ export function SessionScreen({
           }}
           onPasser={(exo) => {
             const l = maj((x) => {
-              const e = exoDans(x, exo.id);
-              e.saute = !e.saute;
+              passer(exoDans(x, exo.id));
             });
             setFeuille(null);
             if (!serieSuivante(liste[feuille.bloc], l)) {

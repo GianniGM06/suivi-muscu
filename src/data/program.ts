@@ -257,7 +257,7 @@ export const SEANCES_SALLE: Seance[] = [
             machine: "Cable Station",
             contrainte: "faible"
           },
-          { id: "pullover-elastique", rang: 2, nom: "Élastique fixé en hauteur", materiel: "Élastique", contrainte: "faible" },
+          { id: "pullover-elastique", sansCharge: true, rang: 2, nom: "Élastique fixé en hauteur", materiel: "Élastique", contrainte: "faible" },
           { id: "halt-pullover-act", rang: 99, interdit: true, nom: "Pull-over haltère sur banc", contrainte: "élevée" }
         ]
       },
@@ -432,7 +432,7 @@ export const SEANCES_SALLE: Seance[] = [
           "Tire vers le front, coudes hauts, et termine en ouvrant les mains vers l'arrière : arrière d'épaule + coiffe en un seul mouvement.",
         variantes: [
           { id: "face-pull-corde", rang: 1, nom: "Poulie hauteur visage + corde", machine: "Cable Station + rope", contrainte: "faible" },
-          { id: "face-pull-elastique", rang: 2, nom: "Élastique fixé à hauteur de visage", materiel: "Élastique", contrainte: "faible" }
+          { id: "face-pull-elastique", sansCharge: true, rang: 2, nom: "Élastique fixé à hauteur de visage", materiel: "Élastique", contrainte: "faible" }
         ]
       },
       {
@@ -453,7 +453,7 @@ export const SEANCES_SALLE: Seance[] = [
             contrainte: "faible"
           },
           {
-            id: "rot-elastique",
+            id: "rot-elastique", sansCharge: true,
             rang: 2,
             nom: "Élastique",
             materiel: "Élastique",
@@ -633,7 +633,7 @@ export const SEANCES_SALLE: Seance[] = [
         progression: "+5 s par semaine.",
         variantes: [
           { id: "farmer-d", rang: 1, nom: "Farmer hold haltères lourds", materiel: "Haltères", contrainte: "faible" },
-          { id: "hang-d", rang: 2, nom: "Dead hang barre", materiel: "Barre de traction", contrainte: "faible" },
+          { id: "hang-d", sansCharge: true, rang: 2, nom: "Dead hang barre", materiel: "Barre de traction", contrainte: "faible" },
           { id: "pinch-d", rang: 3, nom: "Pinch plate hold", materiel: "Disques", contrainte: "faible" }
         ]
       }
@@ -915,13 +915,13 @@ export const SEANCES_SALLE: Seance[] = [
         progression: "Poids du corps d'abord ; disque contre la poitrine ensuite.",
         variantes: [
           {
-            id: "ext45-std",
+            id: "ext45-std", sansCharge: true,
             rang: 1,
             nom: "Banc à lombaires 45°",
             machine: "Back Extension Bench",
             contrainte: "aucune"
           },
-          { id: "pont-fessier-sol", rang: 2, nom: "Pont fessier au sol", contrainte: "aucune" }
+          { id: "pont-fessier-sol", sansCharge: true, rang: 2, nom: "Pont fessier au sol", contrainte: "aucune" }
         ]
       },
       {
@@ -937,7 +937,7 @@ export const SEANCES_SALLE: Seance[] = [
         parCote: true,
         variantes: [
           { id: "pallof-cable", rang: 1, nom: "Cable Station hauteur poitrine", machine: "Cable Station", contrainte: "faible" },
-          { id: "pallof-elastique", rang: 2, nom: "Élastique fixé", materiel: "Élastique", contrainte: "faible" }
+          { id: "pallof-elastique", sansCharge: true, rang: 2, nom: "Élastique fixé", materiel: "Élastique", contrainte: "faible" }
         ]
       },
       {
@@ -951,7 +951,7 @@ export const SEANCES_SALLE: Seance[] = [
         reposSec: 30,
         variantes: [
           { id: "scaption-halt", rang: 1, nom: "Haltères légers", materiel: "Haltères 2-4 kg", contrainte: "faible" },
-          { id: "scaption-elastique", rang: 2, nom: "Élastique sous les pieds", materiel: "Élastique", contrainte: "faible" }
+          { id: "scaption-elastique", sansCharge: true, rang: 2, nom: "Élastique sous les pieds", materiel: "Élastique", contrainte: "faible" }
         ]
       },
       {
@@ -1181,7 +1181,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
             contrainte: "faible"
           },
           {
-            id: "rot-elastique",
+            id: "rot-elastique", sansCharge: true,
             rang: 2,
             nom: "Élastique",
             materiel: "Élastique",
@@ -1309,7 +1309,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
         progression: "Poids du corps d'abord ; disque contre la poitrine ensuite.",
         variantes: [
           {
-            id: "ext45-std",
+            id: "ext45-std", sansCharge: true,
             rang: 1,
             nom: "Banc à lombaires 45°",
             machine: "Back Extension Bench",
@@ -1443,7 +1443,7 @@ export const SEANCES_ARCHIVE: Seance[] = [
         parCote: true,
         variantes: [
           { id: "pallof-cable", rang: 1, nom: "Cable Station hauteur poitrine", machine: "Cable Station", contrainte: "faible" },
-          { id: "pallof-elastique", rang: 2, nom: "Élastique fixé", materiel: "Élastique", contrainte: "faible" }
+          { id: "pallof-elastique", sansCharge: true, rang: 2, nom: "Élastique fixé", materiel: "Élastique", contrainte: "faible" }
         ]
       }
     ],

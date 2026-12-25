@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getConseil } from "../src/data/conseils";
 import { getSeance, getSeances } from "../src/data/program";
 import { objectif } from "../src/progression";
-import { blocs, blocSuivant, cloturer, nouvelleSession, reposApres, secondesRestantes, serieSuivante } from "../src/seance";
+import { blocs, blocSuivant, changerCran, cloturer, nouvelleSession, passer, reposApres, ressentisManquants, secondesRestantes, serieSuivante } from "../src/seance";
 import type { AppData, Effort, Exercice, SessionRecord } from "../src/types";
 import { toSyncPayload } from "../src/sync/filter";
 
@@ -75,8 +75,33 @@ describe("Objectif du jour", () => {
     expect(calcul([{ ilYa: 10, ...f }, { ilYa: 7, ...f, effort: "facile" }], coiffe).charge).toBe(30);
     expect(calcul([{ ilYa: 10, ...f, effort: "facile" }, { ilYa: 7, ...f, effort: "facile" }], coiffe).charge).toBe(32.5);
   });
-  it("allonge les tenues de 5 secondes", () => {
+  it("ignore une séance raccourcie, dans un sens comme dans l'autre", () => {
+    const plein = { charge: 50, reps: [10, 10, 10] };
+    const court = { charge: 50, reps: [7] };
+    expect(calcul([{ ilYa: 10, ...plein }, { ilYa: 7, ...court }, { ilYa: 5, ...plein }]).charge).toBe(52.5);
+    expect(calcul([{ ilYa: 10, ...plein }, { ilYa: 7, ...plein }, { ilYa: 5, ...court }]).charge).toBe(52.5);
+  });
+  it("continue de progresser sans charge au-delà de la fourchette", () => {
+    const f = (n: number) => ({ reps: [n, n, n] });
+    const sans = exo({ sansCharge: true });
+    expect(calcul([{ ilYa: 9, ...f(10) }, { ilYa: 7, ...f(10) }], sans).valeurs).toEqual([12, 12, 12]);
+    expect(calcul([{ ilYa: 9, ...f(10) }, { ilYa: 7, ...f(12) }], sans).valeurs).toEqual([12, 12, 12]);
+    expect(calcul([{ ilYa: 9, ...f(12) }, { ilYa: 7, ...f(12) }], sans).valeurs).toEqual([14, 14, 14]);
+  });
+  it("ne prend pas un changement de machine pour un arrêt", () => {
+    const e = exo({ variantes: [{ id: "v", nom: "V", rang: 1 }, { id: "w", nom: "W", rang: 2 }] as Exercice["variantes"] });
+    const s = seancesDe("x", [{ ilYa: 20, charge: 50, reps: [10, 10, 10] }, { ilYa: 3, charge: 30, reps: [10, 10, 10] }]);
+    s[1].exercices[0].varianteId = "w";
+    expect(objectif(e, "v", s, 2.5, maintenant).charge).toBe(50);
+  });
+  it("bloque la coiffe dès qu'une gêne est notée", () => {
+    const coiffe = exo({ id: "rotation-ext-a", repsMin: 15, repsMax: 15 });
+    const f = { charge: 30, reps: [15, 15, 15], effort: "facile" as const };
+    expect(calcul([{ ilYa: 10, ...f, gene: 1 }, { ilYa: 7, ...f }], coiffe).charge).toBe(30);
+  });
+  it("allonge les tenues de 5 secondes, en partant 10 secondes sous la cible", () => {
     const tenue = exo({ mode: "duree", dureeCibleSec: 40, repsMin: undefined, repsMax: undefined });
+    expect(calcul([], tenue).valeurs).toEqual([30, 30, 30]);
     expect(calcul([{ ilYa: 7, charge: 60, reps: [30, 30, 30] }], tenue).valeurs).toEqual([35, 35, 35]);
   });
 });
@@ -112,6 +137,36 @@ describe("Déroulé de la séance", () => {
     expect(blocSuivant(liste, 0, s)).toBeNull();
     s.routineFaite = true;
     expect(secondesRestantes(seance, s)).toBe(0);
+  });
+  it("arrêter un exercice en route garde ses séries, passer un exercice intact le note passé", () => {
+    const s = nouvelleSession(seance, vide());
+    valider(s, "tirage-vertical", 0);
+    const log = s.exercices.find((e) => e.exerciceId === "tirage-vertical")!;
+    passer(log);
+    expect([log.saute, log.series.length]).toEqual([false, 1]);
+    passer(s.exercices[0]);
+    expect(s.exercices[0].saute).toBe(true);
+  });
+  it("redemande le ressenti tant qu'il manque", () => {
+    const s = nouvelleSession(seance, vide());
+    const log = s.exercices.find((e) => e.exerciceId === "tirage-vertical")!;
+    for (const x of log.series) x.faite = true;
+    expect(ressentisManquants(seance, s).map((e) => e.id)).toEqual(["tirage-vertical"]);
+    log.effort = "bien";
+    expect(ressentisManquants(seance, s)).toEqual([]);
+  });
+  it("recalcule les séries à faire quand le cran change, sans toucher à un réglage manuel", () => {
+    const e = seance.exercices.find((x) => x.id === "tirage-vertical")!;
+    const d = vide();
+    const passe = seancesDe(e.id, [{ ilYa: 0, charge: 50, reps: [8, 8, 8], effort: "facile" }]);
+    passe[0].dateDebut = new Date(Date.now() - 5 * JOUR).toISOString();
+    passe[0].exercices[0].varianteId = "tg-vertical";
+    d.sessions = passe;
+    const log = nouvelleSession(seance, d).exercices.find((x) => x.exerciceId === e.id)!;
+    expect(log.series[0].charge).toBe(52.5);
+    log.series[2].charge = 47;
+    changerCran(log, e, d, 5);
+    expect(log.series.map((x) => x.charge)).toEqual([55, 55, 47]);
   });
   it("retire l'optionnel non commencé à la clôture, et garde le reste", () => {
     const s = nouvelleSession(seance, vide());
