@@ -1,5 +1,6 @@
 // Logique d'une séance, sans interface : création, reprise d'un brouillon, performances.
 
+import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, objectif, type Objectif } from "./progression";
 import type { AppData, Exercice, ExoLog, Seance, SessionRecord, SetLog } from "./types";
 
 export function nbSeriesFaites(session: SessionRecord): number {
@@ -12,18 +13,33 @@ function varianteParDefaut(exo: Exercice): string {
   return exo.variantes.filter((v) => !v.interdit).sort((a, b) => a.rang - b.rang)[0].id;
 }
 
+export function objectifDuJour(
+  exo: Exercice,
+  varianteId: string,
+  data: AppData,
+  cran = data.exerciseState[exo.id]?.parVariante[varianteId]?.cran
+): Objectif {
+  return objectif(exo, varianteId, data.sessions, cran ?? cranParDefaut(exo.variantes.find((v) => v.id === varianteId)));
+}
+
+/** Séries préremplies avec l'objectif du jour. */
+export function seriesPrevues(exo: Exercice, varianteId: string, data: AppData): SetLog[] {
+  const o = objectifDuJour(exo, varianteId, data);
+  // Historique vide mais charge connue (données restaurées d'une ancienne version)
+  const charge = o.charge ?? data.exerciseState[exo.id]?.parVariante[varianteId]?.derniereCharge;
+  return o.valeurs.map((n) => ({
+    charge: aCharge(exo, varianteId) ? charge : undefined,
+    reps: exo.mode === "reps" ? n : undefined,
+    dureeSec: exo.mode === "duree" ? n : undefined,
+    faite: false
+  }));
+}
+
 function nouvelExoLog(exo: Exercice, data: AppData): ExoLog {
   const st = data.exerciseState[exo.id];
   const memorisee = exo.variantes.find((v) => v.id === st?.varianteActive && !v.interdit);
   const varianteId = memorisee?.id ?? varianteParDefaut(exo);
-  const derniere = st?.parVariante[varianteId]?.derniereCharge;
-  const series: SetLog[] = Array.from({ length: exo.series }, () => ({
-    charge: exo.sansCharge ? undefined : derniere,
-    reps: exo.mode === "reps" ? exo.repsMax : undefined,
-    dureeSec: exo.mode === "duree" ? exo.dureeCibleSec : undefined,
-    faite: false
-  }));
-  return { exerciceId: exo.id, varianteId, saute: false, series };
+  return { exerciceId: exo.id, varianteId, saute: false, series: seriesPrevues(exo, varianteId, data) };
 }
 
 export function nouvelleSession(seance: Seance, data: AppData): SessionRecord {
@@ -74,7 +90,10 @@ export function appliquerPerformances(data: AppData, session: SessionRecord): Ap
     const charges = faites.flatMap((s) => (s.charge !== undefined ? [s.charge] : []));
     const durees = faites.flatMap((s) => (s.dureeSec !== undefined ? [s.dureeSec] : []));
 
-    if (charges.length > 0) vs.derniereCharge = Math.max(...charges);
+    if (charges.length > 0) {
+      vs.derniereCharge = Math.max(...charges);
+      vs.chargeReference = chargeDeTravail(faites);
+    }
     // Record réel uniquement : charge max, ou durée max quand l'exercice n'a pas de charge.
     const unite = charges.length > 0 ? "kg" : "sec";
     const valeurs = charges.length > 0 ? charges : durees;
@@ -84,4 +103,106 @@ export function appliquerPerformances(data: AppData, session: SessionRecord): Ap
       vs.meilleurePerf = { valeur: max, unite, date };
   }
   return { ...data, exerciseState };
+}
+
+/** Abandonne la suite d'un exercice : les séries faites restent, sinon il est noté passé. */
+export function passer(log: ExoLog): void {
+  if (log.series.some((s) => s.faite)) log.series = log.series.filter((s) => s.faite);
+  else log.saute = !log.saute;
+}
+
+/** Remet les séries à faire sur le nouvel objectif, sauf celles réglées à la main. */
+export function changerCran(log: ExoLog, exo: Exercice, data: AppData, cran: number): void {
+  const ancien = objectifDuJour(exo, log.varianteId, data);
+  const nouveau = objectifDuJour(exo, log.varianteId, data, cran);
+  log.series.forEach((s, i) => {
+    if (s.faite || s.charge === undefined || s.charge !== ancien.charge) return;
+    s.charge = nouveau.charge;
+    if (exo.mode === "reps" && s.reps === ancien.valeurs[i]) s.reps = nouveau.valeurs[i];
+  });
+}
+
+/** Exercices terminés au format complet dont le ressenti manque. Déduit du brouillon : survit à un rechargement. */
+export function ressentisManquants(seance: Seance, session: SessionRecord): Exercice[] {
+  return seance.exercices.filter((exo) => {
+    const log = logDe(session, exo.id);
+    return demandeRessenti(exo) && !log.saute && !log.effort && log.series.length >= exo.series && log.series.every((s) => s.faite);
+  });
+}
+
+// ===== Déroulé : blocs, série suivante, durée =====
+
+const REPOS_DUO_SEC = 75;
+const SERIE_SEC = 45;
+const INSTALLATION_SEC = 60;
+const ECHAUFFEMENT_SEC = 7 * 60;
+
+/** Exercices regroupés : seuls, ou enchaînés quand ils partagent un superset non séparé. */
+export function blocs(seance: Seance, separes: string[] = []): Exercice[][] {
+  const out: Exercice[][] = [];
+  for (const exo of seance.exercices) {
+    const prec = out[out.length - 1];
+    if (exo.superset && !separes.includes(exo.superset) && prec?.[0].superset === exo.superset) prec.push(exo);
+    else out.push([exo]);
+  }
+  return out;
+}
+
+export interface SerieVisee {
+  exo: Exercice;
+  serie: number;
+}
+
+const logDe = (session: SessionRecord, id: string) => session.exercices.find((e) => e.exerciceId === id)!;
+
+/** Première série à faire d'un bloc, tour par tour. */
+export function serieSuivante(bloc: Exercice[], session: SessionRecord): SerieVisee | null {
+  const tours = Math.max(...bloc.map((e) => logDe(session, e.id).series.length));
+  for (let serie = 0; serie < tours; serie++)
+    for (const exo of bloc) {
+      const log = logDe(session, exo.id);
+      if (!log.saute && log.series[serie] && !log.series[serie].faite) return { exo, serie };
+    }
+  return null;
+}
+
+/** Bloc à ouvrir après `actuel` : le suivant dans l'ordre, sinon un bloc laissé plus haut. Jamais un optionnel. */
+export function blocSuivant(liste: Exercice[][], actuel: number, session: SessionRecord): number | null {
+  const ordre = [...liste.keys()].map((i) => (i + actuel + 1) % liste.length);
+  return ordre.find((i) => !liste[i][0].optionnel && serieSuivante(liste[i], session)) ?? null;
+}
+
+/** Repos après une série cochée ; 0 si on enchaîne sur l'autre exercice du même tour. */
+export function reposApres(bloc: Exercice[], { exo, serie }: SerieVisee, session: SessionRecord): number {
+  const actifs = bloc.filter((e) => !logDe(session, e.id).saute);
+  if (actifs.length < 2) return exo.reposSec;
+  const suivante = serieSuivante(bloc, session);
+  return suivante && suivante.serie <= serie ? 0 : REPOS_DUO_SEC;
+}
+
+/** Temps restant estimé, hors exercices optionnels non commencés. */
+export function secondesRestantes(seance: Seance, session: SessionRecord): number {
+  let total = seance.routineId && !session.routineFaite ? ECHAUFFEMENT_SEC : 0;
+  for (const bloc of blocs(seance, session.separes)) {
+    const actifs = bloc.filter((e) => !logDe(session, e.id).saute);
+    for (const exo of actifs) {
+      const log = logDe(session, exo.id);
+      const restantes = log.series.filter((s) => !s.faite).length;
+      if (restantes === 0 || (exo.optionnel && restantes === log.series.length)) continue;
+      const repos = actifs.length > 1 ? REPOS_DUO_SEC / actifs.length : exo.reposSec;
+      total += INSTALLATION_SEC + restantes * (SERIE_SEC + repos);
+    }
+  }
+  return total;
+}
+
+/** Séance prête à enregistrer : un optionnel non commencé disparaît, il ne compte pas comme sauté. */
+export function cloturer(session: SessionRecord, seance: Seance): SessionRecord {
+  const optionnels = new Set(seance.exercices.filter((e) => e.optionnel).map((e) => e.id));
+  return {
+    ...session,
+    exercices: session.exercices.filter((e) => !optionnels.has(e.exerciceId) || e.series.some((s) => s.faite)),
+    dateFin: new Date().toISOString(),
+    statut: "terminee"
+  };
 }

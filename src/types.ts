@@ -11,6 +11,7 @@ export interface Variante {
   contrainte: Contrainte;
   note?: string;
   interdit?: boolean;
+  sansCharge?: boolean; // élastique, poids du corps : rien à saisir en kg
 }
 
 export type ModeExo = "reps" | "duree";
@@ -25,7 +26,8 @@ export interface Exercice {
   dureeCibleSec?: number; // pour mode "duree"
   rpe?: string;
   reposSec: number;
-  superset?: string; // libellé du groupe (ex. "Superset 1") — repos après la paire
+  superset?: string; // exercices voisins de même groupe : enchaînés, un seul repos par tour
+  optionnel?: boolean; // proposé en fin de séance ; non fait, il n'est pas compté comme sauté
   sansCharge?: boolean; // CMJ, gainage… pas de champ charge
   parCote?: boolean;
   progression?: string;
@@ -96,10 +98,16 @@ export interface SetLog {
   faite: boolean;
 }
 
+/** Ressenti de la dernière série : 3 reps de plus possibles, 1 ou 2, aucune. Sans réponse = « bien ». */
+export type Effort = "facile" | "bien" | "dur";
+
+export const ZONES_GENE = ["Épaule", "Cheville", "Poignet", "Coude", "Autre"] as const;
+
 export interface ExoLog {
   exerciceId: string;
   varianteId: string;
   saute: boolean;
+  effort?: Effort;
   series: SetLog[];
 }
 
@@ -119,6 +127,8 @@ export interface SessionRecord {
   geneEpaule?: number;
   geneCheville?: number;
   note?: string;
+  gene?: { zone: string; note: number }; // note 0 = aucune gêne
+  separes?: string[]; // duos séparés pendant cette séance
 }
 
 export interface PerfRecord {
@@ -131,6 +141,7 @@ export interface VarianteState {
   chargeReference?: number;
   derniereCharge?: number;
   meilleurePerf?: PerfRecord;
+  cran?: number; // plus petit saut de charge de la machine
 }
 
 export interface ExerciceState {
@@ -199,6 +210,7 @@ export interface SyncExo {
   exerciceId: string;
   varianteId: string;
   saute: boolean;
+  effort?: Effort;
   series: SyncSet[];
 }
 
@@ -221,6 +233,7 @@ export interface SyncChargeRef {
   chargeReference?: number;
   derniereCharge?: number;
   meilleurePerf?: PerfRecord;
+  cran?: number;
 }
 
 export interface SyncPayload {

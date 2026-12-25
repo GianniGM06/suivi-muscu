@@ -3,7 +3,7 @@
 // Deux fichiers distincts sur GitHub :
 //   data/suivi.json         → séances SALLE (1, 2, 3, + et archive A-E)
 //   data/suivi-maison.json  → séances MAISON (M1-M3)
-// Champs qui ne doivent JAMAIS sortir : geneEpaule, geneCheville,
+// Champs qui ne doivent JAMAIS sortir : gene, geneEpaule, geneCheville,
 // note, token, settings, poids, tour de taille, e-mail, identifiants.
 // Vérifié par tests/filter.test.ts sur la sérialisation complète.
 // ============================================================
@@ -14,6 +14,7 @@ import { estMaison, getExercice, SEANCES_MAISON } from "../data/program";
 export const CLES_INTERDITES = [
   "geneEpaule",
   "geneCheville",
+  "gene",
   "note",
   "token",
   "github",
@@ -56,6 +57,7 @@ export function toSyncPayload(data: AppData, mode: Mode = "salle"): SyncPayload 
         exerciceId: e.exerciceId,
         varianteId: e.varianteId,
         saute: e.saute,
+        effort: e.effort,
         series: e.series.map((set) => ({
           charge: set.charge,
           reps: set.reps,
@@ -76,7 +78,8 @@ export function toSyncPayload(data: AppData, mode: Mode = "salle"): SyncPayload 
         varianteId,
         chargeReference: v.chargeReference,
         derniereCharge: v.derniereCharge,
-        meilleurePerf: v.meilleurePerf
+        meilleurePerf: v.meilleurePerf,
+        cran: v.cran
       });
     }
   }
