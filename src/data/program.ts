@@ -12,7 +12,7 @@
 // SEANCES_ARCHIVE : l'historique et les charges continuent de s'afficher.
 // ============================================================
 
-import type { Mode, Routine, Seance, TestDef } from "../types";
+import type { Exercice, Mode, Routine, Seance, TestDef } from "../types";
 
 export const INTERDITS_BLOC = [
   "Tout mouvement derrière la nuque (épaule droite non rééduquée)",
@@ -1429,6 +1429,56 @@ export const SEANCES_ARCHIVE: Seance[] = [
   }
 ];
 
+/** Exercices du programme d'août 2026 absents des séances ci-dessus : gardés pour que l'historique reste lisible. */
+const EXERCICES_RETIRES: Exercice[] = [
+  {
+    id: "box-jump", nom: "Box jump 30–40 cm", mode: "reps", series: 3, repsMin: 3, repsMax: 3, reposSec: 90, sansCharge: true,
+    variantes: [
+      { id: "box-std", rang: 1, nom: "Box jump, réception amortie", contrainte: "aucune" },
+      { id: "saut-longueur", rang: 2, nom: "Saut en longueur pieds joints", contrainte: "aucune" }
+    ]
+  },
+  {
+    id: "curl-lourd", nom: "Curl (biceps lourd)", mode: "reps", series: 3, repsMin: 10, repsMax: 10, reposSec: 60,
+    variantes: [
+      { id: "curl-ez", rang: 1, nom: "Curl barre EZ", contrainte: "faible" },
+      { id: "curl-halt", rang: 2, nom: "Curl haltères (supination)", contrainte: "faible" },
+      { id: "tg-armcurl", rang: 3, nom: "Arm Curl machine", contrainte: "faible" }
+    ]
+  },
+  {
+    id: "elev-lat-d", nom: "Élévations latérales", mode: "reps", series: 3, repsMin: 15, repsMax: 15, reposSec: 45,
+    variantes: [
+      { id: "cable-lat-d", rang: 1, nom: "Poulie basse unilatérale", contrainte: "faible" },
+      { id: "halt-lat-d", rang: 2, nom: "Haltères", contrainte: "modérée" }
+    ]
+  },
+  {
+    id: "hip-thrust", nom: "Hip thrust / pont fessier", mode: "reps", series: 3, repsMin: 12, repsMax: 12, reposSec: 90,
+    variantes: [
+      { id: "hs-glute-e", rang: 1, nom: "Glute Drive", contrainte: "aucune" },
+      { id: "hip-barre-e", rang: 2, nom: "Hip thrust barre sur banc", contrainte: "faible" },
+      { id: "pont-halt", rang: 3, nom: "Pont fessier haltère", contrainte: "aucune" }
+    ]
+  },
+  {
+    id: "quad-uni", nom: "Quadriceps unilatéral", mode: "reps", series: 3, repsMin: 10, repsMax: 12, reposSec: 60, parCote: true,
+    variantes: [
+      { id: "tg-legext", rang: 1, nom: "Leg Extension", contrainte: "aucune" },
+      { id: "split-squat", rang: 2, nom: "Split squat / fentes haltères", contrainte: "faible" },
+      { id: "step-up", rang: 3, nom: "Step-up sur box", contrainte: "faible" }
+    ]
+  },
+  {
+    id: "rdl", nom: "Soulevé de terre roumain (RDL)", mode: "reps", series: 4, repsMin: 10, repsMax: 10, reposSec: 120,
+    variantes: [
+      { id: "rdl-halt", rang: 1, nom: "Haltères lourds, bras le long du corps", contrainte: "faible" },
+      { id: "rdl-barre", rang: 2, nom: "Barre (RDL classique)", contrainte: "faible" },
+      { id: "rdl-smith", rang: 3, nom: "Multipower (Smith)", contrainte: "faible" }
+    ]
+  }
+];
+
 // ============================================================
 // MODE MAISON — 3 séances à domicile de 30-35 min
 // Matériel : Elastiband Sveltus 15 kg (bas du corps), Elastiband
@@ -1869,10 +1919,10 @@ export function getRoutine(id: string | undefined): Routine | undefined {
   return ROUTINES.find((r) => r.id === id);
 }
 
-export function getExercice(exerciceId: string) {
+export function getExercice(exerciceId: string): Exercice | undefined {
   for (const s of SEANCES) {
     const e = s.exercices.find((x) => x.id === exerciceId);
     if (e) return e;
   }
-  return undefined;
+  return EXERCICES_RETIRES.find((x) => x.id === exerciceId);
 }

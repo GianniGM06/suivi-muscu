@@ -1,35 +1,9 @@
 import { useState } from "react";
 import { getRoutine, getSeance } from "../data/program";
-import type { AppData, Exercice, ExoLog, SeanceId, SessionRecord, SetLog } from "../types";
+import { nouvelleSession, nbSeriesFaites, reconcilierBrouillon } from "../seance";
+import type { AppData, Exercice, SeanceId, SessionRecord, SetLog } from "../types";
 import type { TimerApi } from "../hooks/useTimer";
 import { VariantSheet } from "./VariantSheet";
-
-function nouveauLog(seanceId: SeanceId, data: AppData): SessionRecord {
-  const seance = getSeance(seanceId)!;
-  const exercices: ExoLog[] = seance.exercices.map((exo) => {
-    const st = data.exerciseState[exo.id];
-    const varianteActive =
-      st?.varianteActive ?? exo.variantes.filter((v) => !v.interdit).sort((a, b) => a.rang - b.rang)[0].id;
-    const derniere = st?.parVariante[varianteActive]?.derniereCharge;
-    const series: SetLog[] = Array.from({ length: exo.series }, () => ({
-      charge: exo.sansCharge ? undefined : derniere,
-      reps: exo.mode === "reps" ? exo.repsMax : undefined,
-      dureeSec: exo.mode === "duree" ? exo.dureeCibleSec : undefined,
-      faite: false
-    }));
-    return { exerciceId: exo.id, varianteId: varianteActive, saute: false, series };
-  });
-  return {
-    id: `s-${Date.now()}`,
-    type: seanceId,
-    dateDebut: new Date().toISOString(), // re-fixée au clic sur « Commencer »
-    demarree: false,
-    statut: "en-cours",
-    exercices,
-    routineFaite: false,
-    cardio: { fait: false }
-  };
-}
 
 export function SessionScreen({
   data,
@@ -49,7 +23,9 @@ export function SessionScreen({
   const seance = getSeance(seanceId)!;
   const routine = getRoutine(seance.routineId);
   const [log, setLog] = useState<SessionRecord>(() =>
-    data.draft && data.draft.type === seanceId ? data.draft : nouveauLog(seanceId, data)
+    data.draft && data.draft.type === seanceId
+      ? reconcilierBrouillon(data.draft, seance, data)
+      : nouvelleSession(seance, data)
   );
   const [exoOuvert, setExoOuvert] = useState<string | null>(seance.exercices[0]?.id ?? null);
   const [variantesPour, setVariantesPour] = useState<Exercice | null>(null);
@@ -67,9 +43,21 @@ export function SessionScreen({
   };
 
   const totalSeries = log.exercices.filter((e) => !e.saute).reduce((n, e) => n + e.series.length, 0);
-  const seriesFaites = log.exercices
-    .filter((e) => !e.saute)
-    .reduce((n, e) => n + e.series.filter((s) => s.faite).length, 0);
+  const seriesFaites = nbSeriesFaites(log);
+
+  const terminer = () => {
+    if (seriesFaites === 0) {
+      window.alert("Aucune série cochée : rien à enregistrer. Pour quitter, utilise « Retour ».");
+      return;
+    }
+    const restantes = totalSeries - seriesFaites;
+    if (
+      restantes > 0 &&
+      !window.confirm(`${restantes} série${restantes > 1 ? "s" : ""} non cochée${restantes > 1 ? "s" : ""}. Terminer quand même ?`)
+    )
+      return;
+    onFinish({ ...log, dateFin: new Date().toISOString(), statut: "terminee" });
+  };
 
   return (
     <div className="screen screen-session">
@@ -347,7 +335,7 @@ export function SessionScreen({
 
       <button
         className="btn btn-primary btn-lg btn-finish"
-        onClick={() => onFinish({ ...log, dateFin: new Date().toISOString(), statut: "terminee" })}
+        onClick={terminer}
       >
         Terminer la séance
       </button>

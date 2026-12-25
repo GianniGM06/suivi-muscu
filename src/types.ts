@@ -168,8 +168,6 @@ export type SyncStatut = "jamais" | "ok" | "erreur" | "local-modifie";
 export interface SyncState {
   statut: SyncStatut;
   lastSyncAt?: string;
-  lastSha?: string; // SHA du fichier SALLE
-  lastShaMaison?: string; // SHA du fichier MAISON
   lastError?: string;
 }
 
