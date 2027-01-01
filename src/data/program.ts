@@ -5,6 +5,7 @@
 // Maison : A bas du corps (quadri/fessiers) · B ischios/fessiers · C haut du corps
 // Double progression : charge fixe, haut de fourchette atteint
 // sur toutes les séries → +2,5 kg.
+// Étapes de la reprise de janvier 2027 (charges, séries, sauts par semaine) : data/plan.ts.
 // Cardio : HORS salle (40 min de marche par jour).
 // IMPORTANT : ne jamais renommer un id d'exercice existant
 // (les charges de référence y sont rattachées).
@@ -97,7 +98,7 @@ export const ROUTINES: Routine[] = [
   {
     id: "routine-haut",
     nom: "Échauffement haut du corps",
-    quand: "Début de la séance 1 — Haut du corps (~8 min)",
+    quand: "Début de la séance 1 — Haut du corps (~7 min)",
     items: [
       {
         id: "cardio-h",
@@ -113,12 +114,6 @@ export const ROUTINES: Routine[] = [
         mode: "reps"
       },
       {
-        id: "rot-ext-h",
-        nom: "Rotation externe élastique, coude au corps",
-        detail: "2×15 — serviette roulée sous le coude. 2 s aller, 3 s retour.",
-        mode: "reps"
-      },
-      {
         id: "tirage-scapulaire",
         nom: "Tirage scapulaire",
         detail:
@@ -130,25 +125,19 @@ export const ROUTINES: Routine[] = [
   {
     id: "routine-jambes",
     nom: "Échauffement jambes & cheville",
-    quand: "Début de la séance 3 — Jambes volley (~10 min)",
+    quand: "Début de la séance 3 — Jambes volley (~8 min)",
     items: [
       {
         id: "cardio-j",
         nom: "Vélo ou tapis",
-        detail: "5 min facile, juste pour chauffer.",
+        detail: "3 min facile, juste pour chauffer.",
         mode: "duree",
-        dureeSec: 300
+        dureeSec: 180
       },
       {
         id: "balanciers",
         nom: "Balanciers de jambe avant/arrière + latéraux",
         detail: "10 par côté — amplitude progressive.",
-        mode: "reps"
-      },
-      {
-        id: "fentes-rotation",
-        nom: "Fentes marchées avec rotation du buste",
-        detail: "2×6 par jambe — ouvre hanches et chevilles.",
         mode: "reps"
       },
       {
@@ -365,12 +354,12 @@ export const SEANCES_SALLE: Seance[] = [
         variantes: [
           {
             id: "hs-row",
-            rang: 1,
+            rang: 2,
             nom: "ISO-Lateral Low Row (appui poitrine)",
             machine: "Hammer Strength ISO-Lateral Low Row",
             contrainte: "faible"
           },
-          { id: "tg-lowrow", rang: 2, nom: "Low Row", machine: "Technogym Low Row", contrainte: "faible" },
+          { id: "tg-lowrow", rang: 1, nom: "Low Row", machine: "Technogym Low Row", contrainte: "faible" },
           { id: "row-cable", rang: 3, nom: "Rowing poulie basse triangle", machine: "Cable Station", contrainte: "faible" },
           { id: "row-halt-uni", rang: 4, nom: "Rowing haltère unilatéral, appui banc", materiel: "Haltère + banc", contrainte: "faible" }
         ]
@@ -447,15 +436,15 @@ export const SEANCES_SALLE: Seance[] = [
         variantes: [
           {
             id: "rot-cable",
-            rang: 1,
+            rang: 2,
             nom: "Poulie basse, coude au corps",
             machine: "Cable Station",
             contrainte: "faible"
           },
           {
-            id: "rot-elastique", sansCharge: true,
-            rang: 2,
-            nom: "Élastique",
+            id: "rot-elastique",
+            rang: 1,
+            nom: "Élastique, coude au corps",
             materiel: "Élastique",
             contrainte: "faible"
           }
@@ -494,19 +483,60 @@ export const SEANCES_SALLE: Seance[] = [
     cardio: undefined
   },
 
-  // ============== 2 — BRAS, AVANT-BRAS & GRIP (inchangée) ==============
+  // ============== 2 — BRAS, AVANT-BRAS & GRIP ==============
   {
     id: "D",
     lettre: "2",
     nom: "Bras, avant-bras & grip",
-    dominante: "Biceps, triceps, avant-bras — prépa escalade",
+    dominante: "Coiffe, biceps, triceps, avant-bras",
     objectif:
-      "Bras et surtout avant-bras. Les extenseurs de doigts sont EN PREMIER : c'est l'exercice qui prévient l'épitrochléite du grimpeur, et en fin de séance il ne se fait jamais. Repos courts partout : petits muscles, récupération rapide.",
+      "Coiffe d'abord, en circuit : elle sert d'échauffement et ne se saute jamais. Puis bras et avant-bras, repos courts.",
     signauxArret: [
       "Douleur au coude ou au poignet → stop l'exo concerné, garder les extenseurs légers",
       "Cette séance ne doit jamais laisser de fortes courbatures — volume, pas intensité"
     ],
     exercices: [
+      {
+        id: "rot-ext-d",
+        nom: "Rotation externe",
+        mode: "reps",
+        series: 3,
+        repsMin: 15,
+        repsMax: 15,
+        superset: "d-0",
+        reposSec: 45,
+        variantes: [
+          { id: "rot-elastique-d", rang: 1, nom: "Élastique, coude au corps", materiel: "Élastique", contrainte: "faible" },
+          { id: "rot-cable-d", rang: 2, nom: "Poulie basse, coude au corps", machine: "Cable Station", contrainte: "faible" }
+        ]
+      },
+      {
+        id: "face-pull-d",
+        nom: "Face pull à la corde",
+        mode: "reps",
+        series: 2,
+        repsMin: 15,
+        repsMax: 15,
+        superset: "d-0",
+        reposSec: 45,
+        variantes: [
+          { id: "face-pull-corde-d", rang: 1, nom: "Poulie hauteur visage + corde", machine: "Cable Station + rope", contrainte: "faible" },
+          { id: "face-pull-elastique-d", sansCharge: true, rang: 2, nom: "Élastique fixé à hauteur de visage", materiel: "Élastique", contrainte: "faible" }
+        ]
+      },
+      {
+        id: "scaption-d",
+        nom: "Scaption",
+        mode: "reps",
+        series: 2,
+        repsMin: 12,
+        repsMax: 12,
+        superset: "d-0",
+        reposSec: 45,
+        variantes: [
+          { id: "scaption-halt-d", rang: 1, nom: "Haltères légers, bras en Y", materiel: "Haltères", contrainte: "faible" }
+        ]
+      },
       {
         id: "hammer-curl",
         nom: "Hammer curl",
@@ -658,6 +688,27 @@ export const SEANCES_SALLE: Seance[] = [
     ],
     exercices: [
       {
+        id: "sautillements-b",
+        nom: "Sautillements bas",
+        mode: "duree",
+        series: 2,
+        dureeCibleSec: 20,
+        reposSec: 60,
+        sansCharge: true,
+        variantes: [{ id: "sautillements-std", rang: 1, nom: "Sur place, puis sur le côté", contrainte: "aucune" }]
+      },
+      {
+        id: "equilibre-b",
+        nom: "Équilibre sur une jambe",
+        mode: "duree",
+        series: 3,
+        dureeCibleSec: 30,
+        reposSec: 30,
+        sansCharge: true,
+        parCote: true,
+        variantes: [{ id: "equilibre-std", rang: 1, nom: "Au sol, près d'un mur", contrainte: "aucune" }]
+      },
+      {
         id: "cmj",
         nom: "Saut vertical",
         mode: "reps",
@@ -697,7 +748,7 @@ export const SEANCES_SALLE: Seance[] = [
         repsMin: 4,
         repsMax: 4,
         rpe: "Rapide et contrôlé",
-        reposSec: 60,
+        reposSec: 90,
         sansCharge: true,
         parCote: true,
         adaptations: "Changements de direction + stabilité de la cheville droite.",
@@ -710,12 +761,12 @@ export const SEANCES_SALLE: Seance[] = [
         id: "presse",
         nom: "Presse à cuisses",
         mode: "reps",
-        series: 4,
+        series: 3,
         repsMin: 6,
         repsMax: 8,
         rpe: "2-3 reps en réserve",
         reposSec: 120,
-        progression: "4×8 propres → +5-10 kg (les paliers de presse sont larges).",
+        progression: "3×8 propres → +5-10 kg (les paliers de presse sont larges).",
         adaptations: "1re série prudente pour calibrer la charge.",
         variantes: [
           {
@@ -779,6 +830,7 @@ export const SEANCES_SALLE: Seance[] = [
         variantes: [
           { id: "tg-calf", rang: 1, nom: "Standing Calf Raise", machine: "Technogym Standing Calf Raise", contrainte: "aucune" },
           { id: "calf-presse", rang: 2, nom: "Presse en pointe de pied", machine: "Leg Press", contrainte: "aucune" },
+          { id: "calf-pdc", sansCharge: true, rang: 4, nom: "Poids du corps, avant du pied sur une marche", contrainte: "aucune" },
           { id: "calf-halt", rang: 3, nom: "Mollets haltère unilatéral", materiel: "Haltère + marche", contrainte: "faible" }
         ]
       },
@@ -796,6 +848,7 @@ export const SEANCES_SALLE: Seance[] = [
         progression: "3×8 propres par jambe → haltères suivants.",
         variantes: [
           { id: "bulgare-halt", rang: 1, nom: "Fente bulgare haltères, pied arrière sur banc", materiel: "Haltères + banc", contrainte: "faible" },
+          { id: "bulgare-pdc", sansCharge: true, rang: 4, nom: "Poids du corps, pied arrière sur banc", contrainte: "faible" },
           { id: "fente-arriere-halt", rang: 2, nom: "Fente arrière haltères", materiel: "Haltères", contrainte: "faible" },
           { id: "split-squat-sol", rang: 3, nom: "Split squat sans surélévation", materiel: "Haltères", contrainte: "faible" }
         ]
@@ -1917,8 +1970,8 @@ export const TESTS: TestDef[] = [
   { id: "test-cmj", nom: "CMJ (saut vertical)", protocole: "Meilleur de 3 sauts, marque au mur", unite: "cm", chargeFixe: false }
 ];
 
-// Rotation : Haut du corps → Bras → Jambes. L'optionnelle reste hors rotation.
-export const ORDRE_SUGGESTION: ReadonlyArray<string> = ["H", "D", "B"];
+// Mardi bras, mercredi jambes, samedi haut du corps. Le jour de la semaine affine (data/plan.ts).
+export const ORDRE_SUGGESTION: ReadonlyArray<string> = ["D", "B", "H"];
 
 export function getSeance(id: string): Seance | undefined {
   return SEANCES.find((s) => s.id === id);

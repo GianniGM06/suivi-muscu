@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { AppData, Settings } from "../types";
 import { lireSauvegarde, type SauvegardeLue } from "../sync/fusion";
+import { DERNIERE_SEMAINE, semaineDuPlan } from "../data/plan";
 import { Feuille } from "./Feuille";
 import { bilanPourClaude, exportCsv, exportJsonComplet } from "../export/exports";
 
@@ -24,6 +25,10 @@ export function SettingsScreen({
   const [copie, setCopie] = useState(false);
   const [importApercu, setImportApercu] = useState<SauvegardeLue | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const semaine = semaineDuPlan(data, new Date());
+  const refaites = data.settings.semainesRefaites ?? 0;
+  const refaire = (n: number) => onMajSettings({ ...data.settings, semainesRefaites: refaites + n });
 
   const enregistrer = () => {
     onMajSettings({
@@ -74,6 +79,17 @@ export function SettingsScreen({
           ))}
         </div>
       </div>
+
+      {semaine !== null && (
+        <div className="card">
+          <h3>Programme de reprise</h3>
+          <p>Semaine {semaine} sur {DERNIERE_SEMAINE}. Si une étape passe mal, refais la même semaine avant d'avancer.</p>
+          <div className="btn-col">
+            {semaine > 1 && <button className="btn" onClick={() => refaire(1)}>Refaire la semaine {semaine - 1}</button>}
+            {refaites > 0 && <button className="btn btn-ghost" onClick={() => refaire(-1)}>Annuler, revenir à la semaine {semaine + 1}</button>}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h3>Exports & restauration</h3>

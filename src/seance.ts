@@ -1,6 +1,7 @@
 // Logique d'une séance, sans interface : création, reprise d'un brouillon, performances.
 
-import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, formatValeurs, nombre, objectif, type Objectif } from "./progression";
+import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, formatValeurs, nombre, objectif, objectifEtape, type Objectif } from "./progression";
+import { DEBUT_PLAN } from "./data/plan";
 import type { AppData, Exercice, ExoLog, Seance, SessionRecord, SetLog } from "./types";
 
 export function nbSeriesFaites(session: SessionRecord): number {
@@ -19,7 +20,10 @@ export function objectifDuJour(
   data: AppData,
   cran = data.exerciseState[exo.id]?.parVariante[varianteId]?.cran
 ): Objectif {
-  return objectif(exo, varianteId, data.sessions, cran ?? cranParDefaut(exo.variantes.find((v) => v.id === varianteId)));
+  const pas = cran ?? cranParDefaut(exo.variantes.find((v) => v.id === varianteId));
+  return exo.etape
+    ? objectifEtape(exo, varianteId, data.sessions, pas, exo.etape, DEBUT_PLAN.getTime())
+    : objectif(exo, varianteId, data.sessions, pas);
 }
 
 /** Dernier passage sur cette machine, à la charge de travail : « 50 × 9, 9, 8 ». */
@@ -42,7 +46,7 @@ export function derniereFois(exo: Exercice, varianteId: string, sessions: Sessio
 export function seriesPrevues(exo: Exercice, varianteId: string, data: AppData): SetLog[] {
   const o = objectifDuJour(exo, varianteId, data);
   // Historique vide mais charge connue (données restaurées d'une ancienne version)
-  const charge = o.charge ?? data.exerciseState[exo.id]?.parVariante[varianteId]?.derniereCharge;
+  const charge = o.charge ?? (exo.etape ? undefined : data.exerciseState[exo.id]?.parVariante[varianteId]?.derniereCharge);
   return o.valeurs.map((n) => ({
     charge: aCharge(exo, varianteId) ? charge : undefined,
     reps: exo.mode === "reps" ? n : undefined,
@@ -51,10 +55,27 @@ export function seriesPrevues(exo: Exercice, varianteId: string, data: AppData):
   }));
 }
 
+/** Machine du programme, tant qu'une autre n'a pas été choisie depuis le début de l'étape. */
+function varianteDeLEtape(exo: Exercice, data: AppData): string | undefined {
+  const { varianteId, depuis = 0 } = exo.etape ?? {};
+  const choisie = data.sessions.some(
+    (s) => s.statut === "terminee" && Date.parse(s.dateDebut) >= depuis && s.exercices.some((e) => e.exerciceId === exo.id && !e.saute)
+  );
+  return choisie ? undefined : varianteId;
+}
+
+/** Charges des séries légères qui précèdent la première série. */
+export function monteeEnCharge(exo: Exercice, log: ExoLog): number[] {
+  const charge = log.series[0]?.charge;
+  if (!exo.etape?.montee || charge === undefined || log.saute || log.series.some((s) => s.faite)) return [];
+  const pas = charge >= 100 ? 10 : 2.5;
+  return [0.5, 0.75].slice(-exo.etape.montee).map((part) => Math.round((charge * part) / pas) * pas);
+}
+
 function nouvelExoLog(exo: Exercice, data: AppData): ExoLog {
   const st = data.exerciseState[exo.id];
   const memorisee = exo.variantes.find((v) => v.id === st?.varianteActive && !v.interdit);
-  const varianteId = memorisee?.id ?? varianteParDefaut(exo);
+  const varianteId = varianteDeLEtape(exo, data) ?? memorisee?.id ?? varianteParDefaut(exo);
   return { exerciceId: exo.id, varianteId, saute: false, series: seriesPrevues(exo, varianteId, data) };
 }
 
@@ -166,6 +187,7 @@ export const REPOS_DUO_SEC = 75;
 const SERIE_SEC = 45;
 const INSTALLATION_SEC = 60;
 const ECHAUFFEMENT_SEC = 7 * 60;
+const MONTEE_SEC = 60;
 
 /** Exercices regroupés : seuls, ou enchaînés quand ils partagent un superset non séparé. */
 export function blocs(seance: Seance, separes: string[] = []): Exercice[][] {
@@ -212,7 +234,8 @@ export function reposApres(bloc: Exercice[], { exo, serie }: SerieVisee, session
 
 /** Temps restant estimé, hors exercices optionnels non commencés. */
 export function secondesRestantes(seance: Seance, session: SessionRecord): number {
-  let total = seance.routineId && !session.routineFaite ? ECHAUFFEMENT_SEC : 0;
+  let total = seance.exercices.reduce((n, e) => n + (monteeEnCharge(e, logDe(session, e.id)).length * MONTEE_SEC), 0);
+  total += seance.routineId && !session.routineFaite ? ECHAUFFEMENT_SEC : 0;
   for (const bloc of blocs(seance, session.separes)) {
     const actifs = bloc.filter((e) => !logDe(session, e.id).saute);
     for (const exo of actifs) {

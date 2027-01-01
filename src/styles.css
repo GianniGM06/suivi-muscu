@@ -90,6 +90,8 @@ progress::-moz-progress-bar { background: var(--fait); }
 .ligne + .bascule { margin-top: 18px; }
 .sync { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .sync small { display: block; color: var(--muted); font-weight: 500; }
+.semaine-plan { margin-top: 14px; color: var(--muted); }
+.semaine-plan b { color: var(--text); }
 .alerte { background: var(--err-bg); color: var(--err); border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
 
 /* ==== Séance ==== */
