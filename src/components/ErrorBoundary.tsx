@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { erreur: 
         </div>
         <div className="btn-col">
           <button className="btn btn-primary" onClick={() => location.reload()}>Relancer l'app</button>
-          <button className="btn" onClick={() => exportJsonComplet(data)}>⬇ Exporter mes données</button>
+          <button className="btn" onClick={() => exportJsonComplet(data)}>Exporter mes données</button>
           {data.draft && (
             <button
               className="btn"

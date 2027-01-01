@@ -1,0 +1,484 @@
+{
+ "version": 1,
+ "focus": {
+  "muscle": "Chercher la sensation dans le muscle",
+  "geste": "Penser au résultat du geste, la sensation est secondaire",
+  "controle": "Chercher un geste lent, stable et sans gêne"
+ },
+ "regleCommune": "Une gêne au-dessus de 3/10 ou qui augmente : réduis l'amplitude, puis change de variante. Une douleur vive : arrête l'exercice. Douleur à la cheville ou au genou en réception : arrête tous les sauts. Douleur qui descend dans le bras : arrête les poussées.",
+ "exercices": {
+  "pullover-activation": {
+   "muscle": "Grand dorsal",
+   "prise": "Barre ou corde, mains largeur d'épaules, coudes à peine fléchis et fixes.",
+   "mouvement": "Amène les mains vers les cuisses en arc de cercle, remonte sans hausser les épaules.",
+   "sentir": "Le côté du dos, sous l'aisselle.",
+   "eviter": "Plier les coudes : les triceps prennent le travail.",
+   "focus": "muscle"
+  },
+  "tirage-vertical": {
+   "muscle": "Grand dorsal",
+   "prise": "Prise neutre confortable, pouce autour de la poignée, cuisses calées.",
+   "mouvement": "Baisse les épaules, puis amène les coudes vers les hanches. Remonte en 2 à 3 s.",
+   "sentir": "Les côtés du dos, plus que les biceps.",
+   "eviter": "Se pencher très en arrière ou finir épaules aux oreilles.",
+   "focus": "geste"
+  },
+  "dev-incline": {
+   "muscle": "Haut des pectoraux, avant d'épaule",
+   "prise": "Poignets droits au-dessus des coudes, coudes entre 30 et 60° du buste, omoplates basses.",
+   "mouvement": "Pousse les poignées vers le haut, redescends en 2 s sans aller chercher un étirement gênant.",
+   "sentir": "Le haut des pectoraux.",
+   "eviter": "Décoller les épaules du dossier en fin de poussée.",
+   "focus": "geste"
+  },
+  "rowing": {
+   "muscle": "Milieu du dos, grand dorsal",
+   "prise": "Poitrine contre l'appui, prise neutre, poignets droits.",
+   "mouvement": "Tire les coudes vers les hanches, marque 1 s, laisse les omoplates avancer au retour.",
+   "sentir": "Le milieu du dos et l'arrière des aisselles.",
+   "eviter": "Décoller la poitrine pour prendre de l'élan.",
+   "focus": "geste"
+  },
+  "dev-epaules": {
+   "muscle": "Épaules, triceps",
+   "prise": "Prise neutre, mains un peu devant le visage, avant-bras verticaux, côtes basses.",
+   "mouvement": "Pousse vers le haut, monte dans l'amplitude sans gêne, redescends en 2 s.",
+   "sentir": "Le devant et le côté des épaules.",
+   "eviter": "Cambrer le dos ou descendre derrière la tête.",
+   "focus": "geste"
+  },
+  "face-pull-h": {
+   "muscle": "Arrière d'épaule, coiffe, milieu du dos",
+   "prise": "Corde à hauteur du visage, pouces vers toi, un pas en arrière.",
+   "mouvement": "Tire vers le front en écartant les mains, finis pouces vers l'arrière, marque 1 s.",
+   "sentir": "L'arrière des épaules et entre les omoplates.",
+   "eviter": "Charger trop et finir en rowing penché.",
+   "focus": "controle"
+  },
+  "elev-lat-a": {
+   "muscle": "Côté de l'épaule",
+   "prise": "Main neutre, coude légèrement fléchi, bras un peu en avant du corps.",
+   "mouvement": "Éloigne la main du corps jusqu'à l'horizontale au plus, redescends en 2 à 3 s.",
+   "sentir": "Le côté de l'épaule, pas le cou.",
+   "eviter": "Hausser l'épaule ou lancer le buste.",
+   "focus": "muscle"
+  },
+  "rotation-ext-a": {
+   "muscle": "Coiffe des rotateurs, arrière d'épaule",
+   "prise": "Coude plié à 90° près du corps, petite serviette dessous, poignet droit.",
+   "mouvement": "Ouvre l'avant-bras vers l'extérieur en 2 s, reviens en 3 s.",
+   "sentir": "Une fatigue légère à l'arrière de l'épaule.",
+   "eviter": "Tourner le buste ou ouvrir jusqu'à une gêne devant.",
+   "focus": "controle"
+  },
+  "extenseurs-doigts": {
+   "muscle": "Extenseurs des doigts, dessus de l'avant-bras",
+   "prise": "Élastique autour des cinq doigts, près des ongles, poignet droit.",
+   "mouvement": "Ouvre toute la main, marque 1 s, referme lentement.",
+   "sentir": "Le dessus de l'avant-bras.",
+   "eviter": "Plier le poignet pour gagner de l'amplitude.",
+   "focus": "muscle"
+  },
+  "hammer-curl": {
+   "muscle": "Biceps, brachial, avant-bras",
+   "prise": "Pouces vers le haut, haltère serré au centre, coudes le long du corps.",
+   "mouvement": "Monte sans avancer le coude, redescends en 3 s jusqu'au bras presque tendu.",
+   "sentir": "Le bras côté extérieur et le dessus de l'avant-bras.",
+   "eviter": "Balancer le buste.",
+   "focus": "muscle"
+  },
+  "pushdown-d": {
+   "muscle": "Triceps",
+   "prise": "Corde tenue pouces vers le haut, coudes près des côtes, poignets droits.",
+   "mouvement": "Pousse vers le bas, écarte un peu la corde, bras tendus 1 s, remonte en 2 s.",
+   "sentir": "L'arrière du bras.",
+   "eviter": "Laisser les coudes avancer ou peser avec les épaules.",
+   "focus": "muscle"
+  },
+  "curl-etirement": {
+   "muscle": "Biceps",
+   "prise": "Banc proche de 60°, paumes vers le haut, épaules contre le dossier.",
+   "mouvement": "Garde le coude fixe, monte, puis descends en 3 s sans passer loin derrière le buste.",
+   "sentir": "Le biceps, étiré en bas et contracté en haut.",
+   "eviter": "Forcer l'étirement si l'avant de l'épaule tire : prends la poulie basse.",
+   "focus": "muscle"
+  },
+  "reverse-curl": {
+   "muscle": "Avant-bras, brachial",
+   "prise": "Barre EZ, paumes vers le bas dans la partie inclinée, poignets droits.",
+   "mouvement": "Monte coudes fixes, redescends en 3 s.",
+   "sentir": "Le dessus de l'avant-bras, près du coude.",
+   "eviter": "Laisser les poignets tomber vers le bas.",
+   "focus": "muscle"
+  },
+  "wrist-curl": {
+   "muscle": "Fléchisseurs de l'avant-bras",
+   "prise": "Avant-bras posé, paume vers le haut, poignet juste au bord du banc.",
+   "mouvement": "Descends sans gêne au poignet, puis enroule les doigts et le poignet.",
+   "sentir": "L'intérieur de l'avant-bras.",
+   "eviter": "Décoller l'avant-bras ou rebondir en bas.",
+   "focus": "muscle"
+  },
+  "reverse-wrist-curl": {
+   "muscle": "Extenseurs du poignet",
+   "prise": "Avant-bras posé, paume vers le bas, poignet juste au bord du banc.",
+   "mouvement": "Monte le dos de la main, marque 1 s, redescends en 2 à 3 s.",
+   "sentir": "Le dessus de l'avant-bras.",
+   "eviter": "Forcer l'amplitude si le poignet gêne.",
+   "focus": "muscle"
+  },
+  "grip-long": {
+   "muscle": "Prise, avant-bras, trapèzes",
+   "prise": "Haltères au centre de la paume, pouce verrouillé, bras le long du corps.",
+   "mouvement": "Tiens debout, grand et immobile, épaules basses, respire normalement.",
+   "sentir": "Les doigts et les avant-bras qui serrent.",
+   "eviter": "Attendre que la prise lâche : pose avant.",
+   "focus": "geste"
+  },
+  "cmj": {
+   "muscle": "Jambes, détente",
+   "prise": "Pieds largeur de hanches, bras libres.",
+   "mouvement": "Descends vite puis pousse le sol, bras vers le haut. Réception souple sur les deux pieds.",
+   "sentir": "Rien dans le muscle : vise haut. Semaines 3 et 4 : reste à 70 %.",
+   "eviter": "Genoux qui rentrent ou réception raide.",
+   "focus": "geste"
+  },
+  "saut-elan": {
+   "muscle": "Jambes, détente d'attaque",
+   "prise": "2 ou 3 pas comme à l'attaque, derniers appuis rapides.",
+   "mouvement": "Freine court, lance les bras, saute vers le haut. Réception sur deux pieds.",
+   "sentir": "Rien à chercher : vise une cible haute.",
+   "eviter": "Sauter en avant plutôt que vers le haut.",
+   "focus": "geste"
+  },
+  "bonds-lateraux": {
+   "muscle": "Fessiers, stabilité de cheville",
+   "prise": "Départ sur une jambe, pied et genou alignés.",
+   "mouvement": "Pousse le sol sur le côté, atterris sur l'autre jambe et tiens 2 s sans bouger.",
+   "sentir": "Le pied qui agrippe le sol et la hanche qui stabilise.",
+   "eviter": "Allonger le bond si la réception vacille.",
+   "focus": "geste"
+  },
+  "presse": {
+   "muscle": "Quadriceps, fessiers",
+   "prise": "Pieds à plat, largeur d'épaules, milieu du plateau, bassin collé.",
+   "mouvement": "Descends en 2 à 3 s, pousse le plateau avec tout le pied.",
+   "sentir": "Les cuisses et les fessiers.",
+   "eviter": "Bassin qui se décolle, genoux qui rentrent ou verrouillés d'un coup.",
+   "focus": "geste"
+  },
+  "fente-bulgare": {
+   "muscle": "Quadriceps, fessiers",
+   "prise": "Pied avant assez loin pour garder le talon au sol, haltères le long du corps.",
+   "mouvement": "Descends droit en 2 s, pousse le sol avec le pied avant.",
+   "sentir": "La cuisse et le fessier de la jambe avant.",
+   "eviter": "Pousser avec la jambe arrière.",
+   "focus": "geste"
+  },
+  "leg-curl": {
+   "muscle": "Ischio-jambiers",
+   "prise": "Genoux face à l'axe de la machine, cuisses calées, dos contre le dossier.",
+   "mouvement": "Ramène les talons sous le siège, retiens le retour 3 s.",
+   "sentir": "L'arrière des cuisses.",
+   "eviter": "Décoller le bassin ou lâcher la remontée.",
+   "focus": "muscle"
+  },
+  "mollets": {
+   "muscle": "Mollets",
+   "prise": "Avant du pied sur le bord, appui sur le gros orteil, genoux presque tendus.",
+   "mouvement": "Monte haut, tiens 1 s, descends en 2 à 3 s dans une amplitude confortable.",
+   "sentir": "Le mollet qui se contracte en haut.",
+   "eviter": "Rebondir en bas ou rouler sur l'extérieur du pied.",
+   "focus": "muscle"
+  },
+  "chest-press-o": {
+   "muscle": "Pectoraux, triceps",
+   "prise": "Poignées au milieu de la poitrine, prise neutre si possible, omoplates basses.",
+   "mouvement": "Pousse devant toi, reviens en 2 s, coudes à peine derrière le buste.",
+   "sentir": "Le milieu des pectoraux.",
+   "eviter": "Épaules qui s'enroulent vers l'avant.",
+   "focus": "geste"
+  },
+  "tirage-uni-o": {
+   "muscle": "Grand dorsal",
+   "prise": "Poignée simple, main neutre, autre main sur un appui.",
+   "mouvement": "Baisse l'épaule, amène le coude vers la hanche, remonte lentement.",
+   "sentir": "Le côté du dos, sous l'aisselle.",
+   "eviter": "Tourner tout le buste pour finir.",
+   "focus": "muscle"
+  },
+  "ecarte": {
+   "muscle": "Pectoraux",
+   "prise": "Coudes légèrement fléchis et sous la hauteur des épaules, poitrine ouverte.",
+   "mouvement": "Rapproche les bras comme pour entourer un tronc, reviens en 3 s, arrêt mains devant le buste.",
+   "sentir": "Le milieu des pectoraux.",
+   "eviter": "Ouvrir loin derrière le buste.",
+   "focus": "muscle"
+  },
+  "rowing-large-o": {
+   "muscle": "Haut du dos, arrière d'épaule",
+   "prise": "Prise large, paumes vers le bas, coudes à 45° du buste.",
+   "mouvement": "Tire vers le bas de la poitrine, serre les omoplates 1 s, reviens en 2 s.",
+   "sentir": "Entre les omoplates.",
+   "eviter": "Hausser les épaules.",
+   "focus": "muscle"
+  },
+  "extension-45": {
+   "muscle": "Fessiers, ischio-jambiers, lombaires",
+   "prise": "Bord du coussin sous le pli de hanche, pieds à plat.",
+   "mouvement": "Descends dos plat en pliant aux hanches, remonte jusqu'à l'alignement.",
+   "sentir": "Les fessiers et l'arrière des cuisses.",
+   "eviter": "Se cambrer au-dessus de l'alignement.",
+   "focus": "muscle"
+  },
+  "pallof": {
+   "muscle": "Abdominaux, obliques",
+   "prise": "Poulie à hauteur de poitrine, mains au sternum, corps de profil.",
+   "mouvement": "Tends les bras devant toi, tiens 2 s sans tourner, reviens lentement.",
+   "sentir": "Le ventre qui résiste à la rotation.",
+   "eviter": "Laisser le bassin tourner ou bloquer la respiration.",
+   "focus": "controle"
+  },
+  "planche-laterale": {
+   "muscle": "Obliques, moyen fessier",
+   "prise": "Coude sous l'épaule, avant-bras au sol, corps en ligne.",
+   "mouvement": "Repousse le sol, bassin haut, respire calmement.",
+   "sentir": "Le flanc côté sol.",
+   "eviter": "S'affaisser dans l'épaule. Si elle gêne : version sur les genoux.",
+   "focus": "controle"
+  },
+  "scaption-o": {
+   "muscle": "Coiffe des rotateurs, épaule",
+   "prise": "Pouces vers le haut, bras à environ 30° devant le corps.",
+   "mouvement": "Monte jusqu'à la hauteur des épaules, redescends en 3 s.",
+   "sentir": "L'épaule qui travaille sans que le cou se crispe.",
+   "eviter": "Monter jusqu'à la gêne ou hausser l'épaule.",
+   "focus": "controle"
+  },
+  "rot-ext-h": {
+   "muscle": "Coiffe des rotateurs, arrière d'épaule",
+   "prise": "Coude plié à 90° près du corps, petite serviette dessous, poignet droit.",
+   "mouvement": "Ouvre l'avant-bras vers l'extérieur en 2 s, reviens en 3 s.",
+   "sentir": "Une fatigue légère à l'arrière de l'épaule.",
+   "eviter": "Tourner le buste ou ouvrir jusqu'à une gêne devant.",
+   "focus": "controle"
+  },
+  "rot-ext-o": {
+   "muscle": "Coiffe des rotateurs, arrière d'épaule",
+   "prise": "Coude plié à 90° près du corps, petite serviette dessous, poignet droit.",
+   "mouvement": "Ouvre l'avant-bras vers l'extérieur en 2 s, reviens en 3 s.",
+   "sentir": "Une fatigue légère à l'arrière de l'épaule.",
+   "eviter": "Tourner le buste ou ouvrir jusqu'à une gêne devant.",
+   "focus": "controle"
+  },
+  "tirage-scapulaire": {
+   "muscle": "Bas des trapèzes, grand dorsal",
+   "prise": "Prise confortable, bras tendus, charge très légère.",
+   "mouvement": "Descends seulement les épaules, marque 1 s, laisse-les remonter lentement.",
+   "sentir": "Les épaules qui s'éloignent des oreilles.",
+   "eviter": "Plier les coudes.",
+   "focus": "controle"
+  },
+  "dislocations-h": {
+   "muscle": "Mobilité des épaules",
+   "prise": "Élastique tenu très large, bras tendus, pouces vers l'extérieur.",
+   "mouvement": "Monte de devant à au-dessus de la tête, lentement, puis reviens devant.",
+   "sentir": "Une ouverture douce, jamais un pincement.",
+   "eviter": "Passer derrière la tête.",
+   "focus": "controle"
+  },
+  "m-squat-elas": {
+   "muscle": "Quadriceps, fessiers",
+   "prise": "Pieds sur l'élastique, largeur d'épaules, poignées aux épaules.",
+   "mouvement": "Descends en 3 s, pousse le sol pour remonter.",
+   "sentir": "Les cuisses et les fessiers.",
+   "eviter": "Genoux qui rentrent ou talons qui décollent.",
+   "focus": "geste"
+  },
+  "m-hip-thrust": {
+   "muscle": "Fessiers",
+   "prise": "Bas des omoplates sur le canapé stable, pieds à plat, tibias verticaux en haut.",
+   "mouvement": "Monte le bassin, serre 1 s, redescends en 2 s, menton rentré.",
+   "sentir": "Les fessiers, plus que le bas du dos.",
+   "eviter": "Cambrer pour monter plus haut.",
+   "focus": "muscle"
+  },
+  "m-fente-v2": {
+   "muscle": "Quadriceps, fessiers",
+   "prise": "Pieds largeur de hanches, buste légèrement penché.",
+   "mouvement": "Recule un pied, descends en 2 s, pousse le sol avec la jambe avant.",
+   "sentir": "La cuisse et le fessier avant.",
+   "eviter": "Poser les pieds sur une même ligne : tu perds l'équilibre.",
+   "focus": "geste"
+  },
+  "m-kickback": {
+   "muscle": "Fessiers",
+   "prise": "Boucle à la cheville, mains sur un appui, genou presque tendu.",
+   "mouvement": "Pousse le talon en arrière sans bouger le bassin, marque 1 s.",
+   "sentir": "Le fessier de la jambe qui recule.",
+   "eviter": "Cambrer le bas du dos.",
+   "focus": "muscle"
+  },
+  "m-pas-lateraux": {
+   "muscle": "Moyen fessier",
+   "prise": "Bande au-dessus des genoux, demi-squat, pieds parallèles.",
+   "mouvement": "Fais de petits pas en gardant la bande tendue.",
+   "sentir": "Le côté des fessiers.",
+   "eviter": "Laisser les genoux rentrer ou se redresser.",
+   "focus": "muscle"
+  },
+  "m-planche-v2": {
+   "muscle": "Abdominaux",
+   "prise": "Coudes sous les épaules, avant-bras parallèles, corps en ligne.",
+   "mouvement": "Repousse le sol, serre les fessiers, respire.",
+   "sentir": "Le ventre, pas le bas du dos.",
+   "eviter": "Bassin qui tombe.",
+   "focus": "controle"
+  },
+  "m-rdl": {
+   "muscle": "Ischio-jambiers, fessiers",
+   "prise": "Élastique sous les pieds, genoux un peu fléchis, dos plat.",
+   "mouvement": "Recule les fesses, descends en 3 s, remonte en avançant les hanches.",
+   "sentir": "L'arrière des cuisses qui s'étire.",
+   "eviter": "Arrondir le dos ou transformer le geste en squat.",
+   "focus": "muscle"
+  },
+  "m-pull-through": {
+   "muscle": "Fessiers, ischio-jambiers",
+   "prise": "Dos à l'ancrage, bande entre les jambes, bras relâchés.",
+   "mouvement": "Recule les hanches, puis avance-les en serrant les fessiers.",
+   "sentir": "Les fessiers en fin de geste.",
+   "eviter": "Tirer avec les bras.",
+   "focus": "muscle"
+  },
+  "m-nordic": {
+   "muscle": "Ischio-jambiers",
+   "prise": "Genoux sur un coussin, chevilles solidement bloquées, hanches ouvertes.",
+   "mouvement": "Commence par une petite amplitude, hanches tendues, et réceptionne-toi sur les avant-bras.",
+   "sentir": "L'arrière des cuisses qui freine.",
+   "eviter": "Plier aux hanches ou te rattraper sur les mains.",
+   "focus": "controle"
+  },
+  "m-pont-uni": {
+   "muscle": "Fessiers",
+   "prise": "Talon proche du fessier, bassin droit, autre jambe tendue.",
+   "mouvement": "Pousse le sol avec le talon, marque 1 s, redescends en 2 s.",
+   "sentir": "Le fessier de la jambe au sol.",
+   "eviter": "Bassin qui penche. Crampe derrière la cuisse : rapproche le talon.",
+   "focus": "muscle"
+  },
+  "m-abduction-v2": {
+   "muscle": "Moyen fessier",
+   "prise": "Sur le côté, hanches empilées, jambe du dessus un peu en arrière.",
+   "mouvement": "Monte le talon en premier, sans rouler, redescends en 2 s.",
+   "sentir": "Le côté haut du fessier.",
+   "eviter": "Tourner les orteils vers le plafond.",
+   "focus": "muscle"
+  },
+  "m-dead-bug": {
+   "muscle": "Abdominaux profonds",
+   "prise": "Sur le dos, hanches et genoux à 90°, bas du dos au sol.",
+   "mouvement": "Éloigne bras et jambe opposés en expirant, reviens lentement.",
+   "sentir": "Le ventre qui empêche le dos de se cambrer.",
+   "eviter": "Descendre plus bas que ce que le dos permet.",
+   "focus": "controle"
+  },
+  "m-tirage-v2": {
+   "muscle": "Grand dorsal",
+   "prise": "Boucle autour des avant-bras, ancrage solide, buste droit.",
+   "mouvement": "Baisse les épaules, amène les coudes vers les hanches, remonte en 2 à 3 s.",
+   "sentir": "Les côtés du dos.",
+   "eviter": "Hausser les épaules.",
+   "focus": "muscle"
+  },
+  "m-rowing-v2": {
+   "muscle": "Milieu du dos",
+   "prise": "Élastique à mi-hauteur, prise neutre, buste stable.",
+   "mouvement": "Tire les coudes vers les hanches, marque 1 s, reviens en 2 s.",
+   "sentir": "Le milieu du dos.",
+   "eviter": "Se pencher en arrière.",
+   "focus": "muscle"
+  },
+  "m-dev-epaules-v2": {
+   "muscle": "Épaules, triceps",
+   "prise": "Élastique sous les pieds, prise neutre, mains devant les épaules.",
+   "mouvement": "Pousse vers le haut dans l'amplitude sans gêne, redescends en 2 s.",
+   "sentir": "Le devant et le côté des épaules.",
+   "eviter": "Cambrer ou passer derrière la tête.",
+   "focus": "geste"
+  },
+  "m-pallof": {
+   "muscle": "Abdominaux, obliques",
+   "prise": "Élastique à hauteur de poitrine, mains au sternum, corps de profil.",
+   "mouvement": "Tends les bras devant toi, tiens 2 s sans tourner, reviens lentement.",
+   "sentir": "Le ventre qui résiste à la rotation.",
+   "eviter": "Laisser le bassin tourner ou bloquer la respiration.",
+   "focus": "controle"
+  },
+  "m-planche-c": {
+   "muscle": "Abdominaux",
+   "prise": "Coudes sous les épaules, avant-bras parallèles, corps en ligne.",
+   "mouvement": "Repousse le sol, serre les fessiers, respire.",
+   "sentir": "Le ventre, pas le bas du dos.",
+   "eviter": "Bassin qui tombe.",
+   "focus": "controle"
+  },
+  "m-planche-lat": {
+   "muscle": "Obliques, moyen fessier",
+   "prise": "Coude sous l'épaule, avant-bras au sol, corps en ligne.",
+   "mouvement": "Repousse le sol, bassin haut, respire calmement.",
+   "sentir": "Le flanc côté sol.",
+   "eviter": "S'affaisser dans l'épaule. Si elle gêne : version sur les genoux.",
+   "focus": "controle"
+  },
+  "m-face-pull": {
+   "muscle": "Arrière d'épaule, coiffe, milieu du dos",
+   "prise": "Bande à hauteur du visage, pouces vers toi, un pas en arrière.",
+   "mouvement": "Tire vers le front en écartant les mains, finis pouces vers l'arrière, marque 1 s.",
+   "sentir": "L'arrière des épaules et entre les omoplates.",
+   "eviter": "Charger trop et finir en rowing penché.",
+   "focus": "controle"
+  },
+  "m-rot-ext-v2": {
+   "muscle": "Coiffe des rotateurs, arrière d'épaule",
+   "prise": "Coude plié à 90° près du corps, petite serviette dessous, poignet droit.",
+   "mouvement": "Ouvre l'avant-bras vers l'extérieur en 2 s, reviens en 3 s.",
+   "sentir": "Une fatigue légère à l'arrière de l'épaule.",
+   "eviter": "Tourner le buste ou ouvrir jusqu'à une gêne devant.",
+   "focus": "controle"
+  },
+  "m-equilibre-v2": {
+   "muscle": "Pied, cheville, hanche",
+   "prise": "Pied nu, trois appuis au sol : talon, gros orteil, petit orteil.",
+   "mouvement": "Tiens sur une jambe, genou souple, regard fixe. Yeux fermés quand c'est facile.",
+   "sentir": "Le pied qui corrige en continu.",
+   "eviter": "S'entraîner loin d'un appui : garde un mur à portée.",
+   "focus": "controle"
+  },
+  "dislocations-o": {
+   "muscle": "Mobilité des épaules",
+   "prise": "Élastique tenu très large, bras tendus, pouces vers l'extérieur.",
+   "mouvement": "Monte de devant à au-dessus de la tête, lentement, puis reviens devant.",
+   "sentir": "Une ouverture douce, jamais un pincement.",
+   "eviter": "Passer derrière la tête.",
+   "focus": "controle"
+  },
+  "equilibre-j": {
+   "muscle": "Pied, cheville, hanche",
+   "prise": "Chaussure de salle, trois appuis au sol : talon, gros orteil, petit orteil.",
+   "mouvement": "Tiens sur une jambe, genou souple, regard fixe. Yeux fermés quand c'est facile.",
+   "sentir": "Le pied qui corrige en continu.",
+   "eviter": "S'entraîner loin d'un appui : garde un mur à portée.",
+   "focus": "controle"
+  },
+  "sautillements-j": {
+   "muscle": "Mollets, cheville",
+   "prise": "Pieds sous les hanches, genoux souples.",
+   "mouvement": "Rebonds bas et courts, d'abord sur place puis sur le côté, réception silencieuse.",
+   "sentir": "Une cheville ferme, comme un ressort.",
+   "eviter": "Continuer si la cheville fait mal ou si les réceptions deviennent lourdes.",
+   "focus": "geste"
+  }
+ },
+ "portee": "Prise et mouvement décrivent la variante de rang 1. Pour une autre variante, n'afficher que muscle et sentir."
+}

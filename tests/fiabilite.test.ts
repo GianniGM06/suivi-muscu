@@ -86,7 +86,7 @@ describe("Lecture et fusion des sauvegardes", () => {
 });
 
 describe("Séance faite sur un téléphone vide, avant la restauration", () => {
-  it("n'efface ni la charge de référence, ni le record de la sauvegarde", () => {
+  it("garde le record de la sauvegarde et les charges des exercices non faits", () => {
     const autre = donnees();
     const complet = { chargeReference: 50, derniereCharge: 50, meilleurePerf: { valeur: 50, unite: "kg" as const, date: "2026-10-02" } };
     autre.exerciseState = {
@@ -96,7 +96,7 @@ describe("Séance faite sur un téléphone vide, avant la restauration", () => {
     const s = session("a", "2026-12-30", 20);
     s.exercices.push({ exerciceId: "dev-incline", varianteId: "v", saute: false, series: [{ charge: 5, faite: false }] });
     const f = fusionner(appliquerPerformances(donnees(), s), autre).exerciseState;
-    expect(f["tirage-vertical"].parVariante["tg-vertical"]).toEqual({ ...complet, derniereCharge: 20 });
+    expect(f["tirage-vertical"].parVariante["tg-vertical"]).toEqual({ ...complet, derniereCharge: 20, chargeReference: 20 });
     expect(f["dev-incline"].parVariante.v).toEqual(complet);
   });
 });

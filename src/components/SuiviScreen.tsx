@@ -1,50 +1,120 @@
 import { useState } from "react";
-import { getExercice, libelleExoVariante, SEANCES, TESTS } from "../data/program";
+import { getExercice, getSeance, libelleExoVariante, SEANCES, TESTS } from "../data/program";
 import type { AppData, TestRecord } from "../types";
-import { nomSeance } from "../export/exports";
-import { dateHeureLocale, jourLocal } from "../dates";
+import { dateCourte, debutSemaine } from "../dates";
+import { chargeDeTravail, formatValeurs, nombre } from "../progression";
+import { objectifDuJour } from "../seance";
 
-type Onglet = "historique" | "charges" | "tests";
+const SEMAINES = 12;
 
-export function SuiviScreen({
-  data,
-  onAjoutTest,
-  onRetour
-}: {
-  data: AppData;
-  onAjoutTest: (t: TestRecord) => void;
-  onRetour: () => void;
-}) {
-  const [onglet, setOnglet] = useState<Onglet>("historique");
-
+export function SuiviScreen({ data, onAjoutTest }: { data: AppData; onAjoutTest: (t: TestRecord) => void }) {
   return (
     <div className="screen">
-      <header className="app-header">
-        <button className="btn btn-ghost" onClick={onRetour}>‹ Retour</button>
-        <h1>Suivi</h1>
-      </header>
+      <Semaines data={data} />
+      <Exercices data={data} />
+      <h2 className="titre-groupe">Séances</h2>
+      <Historique data={data} />
+      <h2 className="titre-groupe">Tests</h2>
+      <Tests data={data} onAjoutTest={onAjoutTest} />
+    </div>
+  );
+}
 
-      <div className="tabs">
-        {(["historique", "charges", "tests"] as Onglet[]).map((t) => (
-          <button key={t} className={`tab ${onglet === t ? "tab-active" : ""}`} onClick={() => setOnglet(t)}>
-            {t === "historique" ? "Historique" : t === "charges" ? "Charges" : "Tests"}
-          </button>
+function Semaines({ data }: { data: AppData }) {
+  const lundis = Array.from({ length: SEMAINES }, (_, i) => {
+    const l = debutSemaine(new Date());
+    l.setDate(l.getDate() - 7 * (SEMAINES - 1 - i));
+    return l;
+  });
+  const comptes = lundis.map((debut, i) => {
+    const fin = lundis[i + 1] ?? new Date(8.64e15);
+    return data.sessions.filter((s) => s.statut === "terminee" && new Date(s.dateDebut) >= debut && new Date(s.dateDebut) < fin).length;
+  });
+  const total = comptes.reduce((a, b) => a + b, 0);
+  const max = Math.max(3, ...comptes);
+  return (
+    <section>
+      <h1>Progrès</h1>
+      <p>
+        {total} séance{total > 1 ? "s" : ""} en {SEMAINES} semaines. Ton objectif : 3 par semaine.
+      </p>
+      <div className="semaines" role="img" aria-label={`Séances par semaine, de la plus ancienne à la plus récente : ${comptes.join(", ")}`}>
+        {comptes.map((n, i) => (
+          <span key={i}>
+            <b>{n}</b>
+            <i style={{ height: `${(n / max) * 80}px` }} />
+          </span>
         ))}
       </div>
+      <p className="bornes doux petit">
+        <span>{dateCourte(lundis[0])}</span>
+        <span>Cette semaine</span>
+      </p>
+    </section>
+  );
+}
 
-      {onglet === "historique" && <Historique data={data} />}
-      {onglet === "charges" && <Charges data={data} />}
-      {onglet === "tests" && <Tests data={data} onAjoutTest={onAjoutTest} />}
+function Exercices({ data }: { data: AppData }) {
+  const terminees = data.sessions.filter((s) => s.statut === "terminee");
+  const faits = new Set(terminees.flatMap((s) => s.exercices.filter((e) => e.series.some((x) => x.faite && x.charge !== undefined)).map((e) => e.exerciceId)));
+  // Les séances archivées viennent en dernier : un exercice partagé reste dans sa séance actuelle.
+  const exos = [...new Map(SEANCES.flatMap((s) => s.exercices).filter((e) => faits.has(e.id)).map((e) => [e.id, e])).values()];
+  const [choisi, setChoisi] = useState(exos[0]?.id ?? "");
+  const exo = exos.find((e) => e.id === choisi);
+  if (!exo) return null;
 
-      <div className="card">
-        <p className="muted small">
-          Dernière sauvegarde GitHub :{" "}
-          {data.sync.lastSyncAt ? dateHeureLocale(data.sync.lastSyncAt) : "jamais"}
-          {data.sync.statut === "local-modifie" && " · 🟡 modifications locales non sauvegardées"}
-          {data.sync.statut === "erreur" && ` · ⚠️ ${data.sync.lastError}`}
-        </p>
-      </div>
-    </div>
+  const passages = terminees.flatMap((s) =>
+    s.exercices
+      .filter((e) => e.exerciceId === exo.id && !e.saute)
+      .map((e) => ({ date: s.dateDebut, varianteId: e.varianteId, series: e.series.filter((x) => x.faite && x.charge !== undefined) }))
+      .filter((p) => p.series.length > 0)
+  );
+  // Deux machines ne se comparent pas : une série de barres par machine, la plus récente d'abord.
+  const variantes = [...new Set([...passages].reverse().map((p) => p.varianteId))];
+  return (
+    <section>
+      <h2 className="titre-groupe"><label htmlFor="exo-progres">Charges</label></h2>
+      <select id="exo-progres" value={choisi} onChange={(e) => setChoisi(e.target.value)}>
+        {exos.map((e) => (
+          <option key={e.id} value={e.id}>{e.nom}</option>
+        ))}
+      </select>
+      {variantes.map((v) => {
+        const lignes = passages
+          .filter((p) => p.varianteId === v)
+          .slice(-8)
+          .map((p) => {
+            const charge = chargeDeTravail(p.series)!;
+            return { ...p, charge, reps: p.series.filter((s) => s.charge === charge).map((s) => s.reps ?? s.dureeSec) };
+          });
+        const max = Math.max(...lignes.map((l) => l.charge)) || 1;
+        const o = objectifDuJour(exo, v, data);
+        return (
+          <div key={v} className="carte">
+            <h3>{exo.variantes.find((x) => x.id === v)?.nom ?? v}</h3>
+            <ul className="barres">
+              {lignes.map((l) => (
+                <li key={l.date}>
+                  <span className="doux">{dateCourte(l.date)}</span>
+                  <span className="chiffres">
+                    <i style={{ width: `${(l.charge / max) * 100}%` }} />
+                    <b>{nombre(l.charge)} kg</b> × {l.reps.join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Prochain objectif :{" "}
+              <b>
+                {o.charge !== undefined && `${nombre(o.charge)} kg, `}
+                {formatValeurs(o.valeurs, exo.mode === "duree" ? " s" : "")}
+              </b>
+              . {o.raison}
+            </p>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -58,8 +128,10 @@ function Historique({ data }: { data: AppData }) {
         return (
           <details key={s.id} className="card">
             <summary>
-              <strong>{jourLocal(s.dateDebut)}</strong> — {nomSeance(s.type)} · {faites} séries
-              {s.cardio.fait ? " · cardio ✔" : ""}
+              <span>{getSeance(s.type)?.nom ?? s.type}</span>
+              <span className="doux">
+                {dateCourte(s.dateDebut)}, {faites} séries
+              </span>
             </summary>
             <ul>
               {s.exercices.map((e, i) => {
@@ -70,7 +142,7 @@ function Historique({ data }: { data: AppData }) {
                     {libelleExoVariante(e.exerciceId, e.varianteId)} :{" "}
                     {e.series
                       .filter((x) => x.faite)
-                      .map((x) => (x.charge !== undefined ? `${x.charge}kg×${x.reps ?? x.dureeSec ?? "?"}` : `${x.reps ?? x.dureeSec ?? "?"}`))
+                      .map((x) => (x.charge !== undefined ? `${nombre(x.charge)} kg × ${x.reps ?? x.dureeSec ?? "?"}` : `${x.reps ?? x.dureeSec ?? "?"}`))
                       .join(", ") || "—"}
                   </li>
                 );
@@ -79,56 +151,6 @@ function Historique({ data }: { data: AppData }) {
           </details>
         );
       })}
-    </div>
-  );
-}
-
-function Charges({ data }: { data: AppData }) {
-  // Un exercice partagé entre le programme actuel et l'archive n'est affiché
-  // qu'une fois, sous la séance actuelle (SEANCES liste l'archive en dernier).
-  const dejaAffiches = new Set<string>();
-  const seancesAvecExos = SEANCES.map((seance) => {
-    const exos = seance.exercices.filter((e) => !e.sansCharge && !dejaAffiches.has(e.id));
-    exos.forEach((e) => dejaAffiches.add(e.id));
-    return { seance, exos };
-  }).filter(({ exos }) => exos.length > 0);
-  return (
-    <div>
-      {seancesAvecExos.map(({ seance, exos }) => (
-        <details key={seance.id} className="card">
-          <summary>
-            <strong>{seance.lettre} — {seance.nom}</strong>
-          </summary>
-          {exos
-            .map((exo) => {
-              const st = data.exerciseState[exo.id];
-              if (!st) return (
-                <p key={exo.id} className="muted small">{exo.nom} : aucune donnée</p>
-              );
-              return (
-                <div key={exo.id} className="charge-bloc">
-                  <strong>{exo.nom}</strong>
-                  {Object.entries(st.parVariante).map(([vid, v]) => {
-                    const variante = exo.variantes.find((x) => x.id === vid);
-                    return (
-                      <p key={vid} className="small">
-                        {variante?.nom ?? vid}
-                        {vid === st.varianteActive ? " (active)" : ""} — Charge de référence :{" "}
-                        <strong>{v.chargeReference ?? "—"} kg</strong>
-                        {v.meilleurePerf && (
-                          <>
-                            {" "}· Meilleure performance : {v.meilleurePerf.valeur} {v.meilleurePerf.unite} (
-                            {jourLocal(v.meilleurePerf.date)})
-                          </>
-                        )}
-                      </p>
-                    );
-                  })}
-                </div>
-              );
-            })}
-        </details>
-      ))}
     </div>
   );
 }
@@ -197,7 +219,7 @@ function Tests({ data, onAjoutTest }: { data: AppData; onAjoutTest: (t: TestReco
             <ul>
               {historique.map((h) => (
                 <li key={h.id}>
-                  {jourLocal(h.date)} : {h.valeur} {h.unite}
+                  {dateCourte(h.date)} : {h.valeur} {h.unite}
                   {h.chargeFixe ? ` @ ${h.chargeFixe} kg` : ""}
                 </li>
               ))}
