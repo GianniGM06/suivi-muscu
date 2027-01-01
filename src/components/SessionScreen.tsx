@@ -1,22 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { getDemo } from "../3d/demos";
 import { getConseil } from "../data/conseils";
+import { getRepere, imageFiche, urlImage } from "../data/muscles";
 import { getRoutine, getSeance } from "../data/program";
 import { useEcranAllume } from "../hooks/useEcranAllume";
 import type { TimerApi } from "../hooks/useTimer";
-import { aCharge, formatValeurs, nombre, type Objectif } from "../progression";
+import { aCharge, nombre } from "../progression";
 import {
   blocs,
   blocSuivant,
   cloturer,
+  derniereFois,
   nbSeriesFaites,
   changerCran,
   nouvelleSession,
   objectifDuJour,
+  REPOS_DUO_SEC,
   reconcilierBrouillon,
   passer,
   reposApres,
   ressentisManquants,
+  resume,
   secondesRestantes,
   serieSuivante,
   seriesPrevues,
@@ -28,7 +32,7 @@ import { FeuilleGeste, FeuilleMachine, FeuilleSerie } from "./FeuillesExercice";
 type FeuilleOuverte =
   | { type: "geste"; exo: Exercice }
   | { type: "serie"; exo: Exercice; serie: number }
-  | { type: "machine"; bloc: number };
+  | { type: "machine"; exo: Exercice };
 
 const EFFORTS: [Effort, string, string][] = [
   ["facile", "Facile", "3 de plus"],
@@ -38,19 +42,9 @@ const EFFORTS: [Effort, string, string][] = [
 
 const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-function decrire(exo: Exercice, s: SetLog, varianteId: string): string {
-  const v = exo.mode === "reps" ? `${s.reps ?? "–"}` : `${s.dureeSec ?? "–"} s`;
-  if (!aCharge(exo, varianteId)) return exo.mode === "reps" ? `${v} reps` : v;
-  return `${s.charge === undefined ? "–" : nombre(s.charge)} kg × ${v}`;
-}
+const minutesSecondes = (s: number) => [s >= 60 && `${Math.floor(s / 60)} min`, (s % 60 || s < 60) && `${s % 60}${s < 60 ? " s" : ""}`].filter(Boolean).join(" ");
 
-function Raison({ objectif }: { objectif: Objectif }) {
-  return (
-    <p className="raison">
-      {objectif.hausse && <mark>{objectif.hausse}</mark>} {objectif.raison}
-    </p>
-  );
-}
+const heure = (d: Date) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`;
 
 export function SessionScreen({
   data,
@@ -75,32 +69,27 @@ export function SessionScreen({
     data.draft?.type === seanceId ? reconcilierBrouillon(data.draft, seance, data) : nouvelleSession(seance, data)
   );
   const liste = blocs(seance, log.separes);
-  // Bloc ouvert, repéré par son premier exercice : séparer un duo ne le déplace pas.
-  const [ouvertId, setOuvertId] = useState<string>(() => {
-    const i = blocSuivant(liste, liste.length - 1, log);
-    return liste[i ?? 0][0].id;
-  });
+  const premierDe = (i: number, l: SessionRecord) => (serieSuivante(liste[i], l)?.exo ?? liste[i][0]).id;
+  const [ouvertId, setOuvertId] = useState<string>(() => premierDe(blocSuivant(liste, liste.length - 1, log) ?? 0, log));
   const [feuille, setFeuille] = useState<FeuilleOuverte | null>(null);
   const [echauffementFerme, setEchauffementFerme] = useState(false);
-  const carteOuverte = useRef<HTMLElement>(null);
   const premierRendu = useRef(true);
   useEcranAllume(log.demarree === true);
 
-  const ouvert = Math.max(0, liste.findIndex((b) => b.some((e) => e.id === ouvertId)));
-  const suivante = serieSuivante(liste[ouvert], log);
   const logDe = (id: string): ExoLog => log.exercices.find((e) => e.exerciceId === id)!;
+  const exo = seance.exercices.find((e) => e.id === ouvertId)!;
+  const exoLog = logDe(exo.id);
+  const iBloc = liste.findIndex((b) => b.includes(exo));
+  const partenaire = liste[iBloc].find((e) => e !== exo && !logDe(e.id).saute);
+  const serie = exoLog.saute ? -1 : exoLog.series.findIndex((s) => !s.faite);
   const prevus = seance.exercices.filter((e) => !e.optionnel && !logDe(e.id).saute);
   const total = prevus.reduce((n, e) => n + logDe(e.id).series.length, 0);
   const faites = prevus.reduce((n, e) => n + logDe(e.id).series.filter((s) => s.faite).length, 0);
-  const minutes = Math.round(secondesRestantes(seance, log) / 60);
+  const secondes = secondesRestantes(seance, log);
 
   useEffect(() => {
-    if (premierRendu.current) {
-      premierRendu.current = false;
-      return;
-    }
-    const doux = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    carteOuverte.current?.scrollIntoView({ block: "start", behavior: doux });
+    if (premierRendu.current) premierRendu.current = false;
+    else window.scrollTo(0, 0);
   }, [ouvertId]);
 
   const maj = (modifier: (l: SessionRecord) => void) => {
@@ -122,11 +111,13 @@ export function SessionScreen({
     const repos = reposApres(liste[i], visee, l);
     if (repos > 0) timer.start(`Repos, ${exo.nom}`, repos);
     else timer.dismiss();
-    if (serieSuivante(liste[i], l)) setOuvertId(liste[i][0].id);
-    else {
-      const n = blocSuivant(liste, i, l);
-      if (n !== null) setOuvertId(liste[n][0].id);
-    }
+    continuer(i, l);
+  };
+
+  /** Ouvre la suite : l'autre exercice du duo, sinon le prochain bloc à faire. */
+  const continuer = (i: number, l: SessionRecord) => {
+    const n = serieSuivante(liste[i], l) ? i : blocSuivant(liste, i, l);
+    if (n !== null) setOuvertId(premierDe(n, l));
   };
 
   const modifierSerie = (exo: Exercice, serie: number, patch: Partial<SetLog>) =>
@@ -166,147 +157,176 @@ export function SessionScreen({
   };
 
   // Première fois sur une machine : la charge se choisit avant de valider, sinon rien ne serait suivi.
-  const sansCharge =
-    suivante && aCharge(suivante.exo, logDe(suivante.exo.id).varianteId) && logDe(suivante.exo.id).series[suivante.serie].charge === undefined;
-  const echauffement = routine !== undefined && !log.routineFaite && faites === 0 && !echauffementFerme;
+  const valideOuChoisit = (i: number) =>
+    aCharge(exo, exoLog.varianteId) && exoLog.series[i].charge === undefined ? setFeuille({ type: "serie", exo, serie: i }) : valider({ exo, serie: i });
+  const echauffement = routine !== undefined && log.demarree && !log.routineFaite && faites === 0 && !echauffementFerme;
 
   // Toucher un exercice ferme l'échauffement sans le déclarer fait.
   const ouvrir = (id: string) => {
     if (log.demarree) setEchauffementFerme(true);
     setOuvertId(id);
+    window.scrollTo(0, 0);
   };
 
-  const carte = (bloc: Exercice[], i: number) => {
-    const logs = bloc.map((e) => logDe(e.id));
-    const estOuvert = i === ouvert && !(echauffement && log.demarree);
-    const fini = !serieSuivante(bloc, log);
-    const nom = bloc.map((e) => e.nom).join(" + ");
-    if (!estOuvert) {
-      const passe = logs.every((l) => l.saute);
-      return (
-        <button key={bloc[0].id} className={`ligne ${fini ? "ligne-faite" : ""}`} onClick={() => ouvrir(bloc[0].id)}>
-          {bloc.map((e, k) => {
-            const n = logs[k].series.filter((s) => s.faite).length;
-            const o = logs[k].series;
-            const valeurs = o.map((s) => (e.mode === "reps" ? s.reps : s.dureeSec) ?? 0);
-            return (
-              <span className="ligne-exo" key={e.id}>
-                <span>{e.nom}</span>
-                <span className="chiffres">
-                  {logs[k].saute ? "Passé" : n === o.length ? "✓" : n > 0 ? `${n} sur ${o.length}` : `${o[0]?.charge === undefined ? "" : `${nombre(o[0].charge)} kg, `}${formatValeurs(valeurs, e.mode === "duree" ? " s" : "")}`}
-                </span>
-              </span>
-            );
-          })}
-          <span className="sr">{passe ? "" : fini ? "Terminé. Rouvrir." : "Ouvrir"}</span>
-        </button>
-      );
-    }
-    const groupe = bloc[0].superset;
-    const objectifs = bloc.map((e, k) => objectifDuJour(e, logs[k].varianteId, data));
-    const raisons = [...new Set(objectifs.filter((_, k) => !logs[k].saute).map((o) => o.raison))];
+  const kilos = aCharge(exo, exoLog.varianteId);
+  const variante = exo.variantes.find((v) => v.id === exoLog.varianteId);
+  const conseil = getConseil(exo.id);
+  const repere = getRepere(exo.id);
+  const image = imageFiche(exo.id, exoLog.varianteId);
+  // Prise et geste ne sont écrits que pour la variante de rang 1.
+  const principale = variante?.rang === 1;
+  const faits: [string, string | undefined][] = [
+    ["Muscle", repere?.muscle],
+    ["Prise", principale ? repere?.prise : undefined],
+    ["Repos", minutesSecondes(partenaire ? REPOS_DUO_SEC : exo.reposSec)],
+    ["Dernière fois", derniereFois(exo, exoLog.varianteId, data.sessions) ?? "jamais"]
+  ];
+
+  const estFini = (e: Exercice) => logDe(e.id).saute || logDe(e.id).series.every((s) => s.faite);
+  const autres = seance.exercices.filter((e) => echauffement || e !== exo);
+  const aFaire = autres.filter((e) => !estFini(e));
+  const finis = autres.filter(estFini);
+  const noteEnCours = ressentisManquants(seance, log)[0];
+  const prochain = blocSuivant(liste, iBloc, log);
+  const t = timer.state;
+
+  const ligne = (e: Exercice) => {
+    const r = getRepere(e.id);
     return (
-      <section key={bloc[0].id} className="carte" ref={carteOuverte} aria-label={nom}>
-        {bloc.map((e, k) => {
-          const l = logs[k];
-          const conseil = getConseil(e.id);
-          return (
-            <div key={e.id} className={`exo ${suivante?.exo.id === e.id ? "exo-actif" : ""}`}>
-              <div className="exo-tete">
-                <h2>{e.nom}</h2>
-                <button className="geste" onClick={() => setFeuille({ type: "geste", exo: e })}>
-                  {getDemo(l.varianteId) ? "Geste 3D" : "Geste"}
-                  <span className="sr"> : {e.nom}</span>
-                </button>
-              </div>
-              <p className="doux">{l.saute ? "Passé aujourd'hui" : e.variantes.find((v) => v.id === l.varianteId)?.nom}</p>
-              {conseil && !l.saute && <p className="sentir">À sentir : {conseil.sentir.charAt(0).toLowerCase() + conseil.sentir.slice(1)}</p>}
-              {!l.saute && (
-                <div className="series">
-                  {l.series.map((x, serie) => (
-                    <button
-                      key={serie}
-                      className={`serie ${x.faite ? "serie-faite" : ""} ${suivante?.exo.id === e.id && suivante.serie === serie ? "serie-active" : ""}`}
-                      aria-label={`${e.nom}, série ${serie + 1}, ${decrire(e, x, l.varianteId)}, ${x.faite ? "faite" : "à faire"}. Modifier`}
-                      onClick={() => setFeuille({ type: "serie", exo: e, serie })}
-                    >
-                      <b className="chiffres">{e.mode === "reps" ? x.reps ?? "–" : `${x.dureeSec ?? "–"} s`}</b>
-                      <small className="chiffres">
-                        {x.faite && "✓ "}
-                        {!aCharge(e, l.varianteId) ? (e.mode === "reps" ? "reps" : "") : x.charge === undefined ? "charge ?" : `${nombre(x.charge)} kg`}
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {raisons.length > 1 && !l.saute && <Raison objectif={objectifs[k]} />}
-            </div>
-          );
-        })}
-        {raisons.length === 1 && <Raison objectif={objectifs[0]} />}
-        <button className="lien large" onClick={() => setFeuille({ type: "machine", bloc: i })}>
-          Changer de machine{groupe ? ", séparer" : ""} ou passer
-        </button>
-      </section>
+      <button key={e.id} className="ligne" onClick={() => ouvrir(e.id)}>
+        {r ? <img src={urlImage(r.image)} alt="" /> : <span />}
+        <span>
+          {e.nom}
+          {(e === partenaire && !echauffement) || e.optionnel ? <small>{e.optionnel ? "Si tu as le temps" : "En duo avec l'exercice en cours"}</small> : null}
+        </span>
+        <span className="doux">{resume(e, logDe(e.id))}</span>
+      </button>
     );
   };
-
-  const reguliers = liste.map((b, i) => [b, i] as const).filter(([b]) => !b[0].optionnel);
-  const optionnels = liste.map((b, i) => [b, i] as const).filter(([b]) => b[0].optionnel);
-  const noteEnCours = ressentisManquants(seance, log)[0];
-  const t = timer.state;
 
   return (
     <div className="screen screen-session">
       <header className="tete-seance">
         <button className="lien" onClick={onQuit} aria-label="Revenir à l'accueil, la séance reste en cours">‹</button>
-        <h1>{seance.nom}</h1>
-        <span className="chiffres">{minutes > 0 ? `${log.demarree ? "reste " : "≈ "}${minutes} min` : ""}</span>
+        <span>
+          {seance.nom}, {echauffement ? "échauffement" : `${seance.exercices.indexOf(exo) + 1} sur ${seance.exercices.length}`}
+        </span>
+        <span className="doux">
+          {secondes > 0 && (log.demarree ? `fin vers ${heure(new Date(Date.now() + secondes * 1000))}` : `${Math.round(secondes / 60)} min`)}
+        </span>
         <progress max={total || 1} value={faites} aria-label={`${faites} séries sur ${total}`} />
       </header>
 
-      {routine &&
-        (echauffement && log.demarree ? (
-          <section className="carte" aria-label={routine.nom}>
-            <h2>{routine.nom}</h2>
-            <ul className="echauffement">
-              {routine.items.map((it) => (
-                <li key={it.id}>
-                  <span>
-                    <b>{it.nom}</b>
-                    <small>{it.detail}</small>
-                  </span>
-                  {it.dureeSec && (
-                    <button className="discret" onClick={() => timer.start(it.nom, it.dureeSec!, "exo")}>
-                      {it.dureeSec >= 120 ? `${Math.round(it.dureeSec / 60)} min` : `${it.dureeSec} s`}
-                      <span className="sr">Lancer le chrono</span>
+      {echauffement ? (
+        <section aria-label={routine.nom}>
+          <h1>{routine.nom}</h1>
+          <ul className="echauffement">
+            {routine.items.map((it) => (
+              <li key={it.id}>
+                <span>
+                  <b>{it.nom}</b>
+                  <small>{it.detail}</small>
+                </span>
+                {it.dureeSec && (
+                  <button className="discret" onClick={() => timer.start(it.nom, it.dureeSec!, "exo")}>
+                    {minutesSecondes(it.dureeSec)}
+                    <span className="sr">Lancer le chrono</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <section aria-label={exo.nom}>
+          <div className="fiche">
+            <button className="fiche-image" onClick={() => setFeuille({ type: "geste", exo })}>
+              {image && <img src={urlImage(image)} alt="" />}
+              <span>{getDemo(exoLog.varianteId) ? "Geste en 3D" : "Conseils"}</span>
+            </button>
+            <div>
+              <h1>{exo.nom}</h1>
+              <p className="doux petit machine">{variante?.nom}</p>
+              <dl>
+                {faits.map(([nom, v]) => v && (
+                  <div key={nom}>
+                    <dt>{nom}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+          {conseil && <p className="consigne">{principale ? conseil.mouvement : `À sentir : ${conseil.sentir}`}</p>}
+          {partenaire && <p className="consigne doux">Duo avec {partenaire.nom}, repos après.</p>}
+
+          {exoLog.saute ? (
+            <p className="passe">Passé aujourd'hui.</p>
+          ) : (
+            <div className={`series ${kilos ? "" : "series-sans-charge"}`}>
+              <div className="series-tete" aria-hidden="true">
+                <span>Série</span>
+                {kilos && <span>Kilos</span>}
+                <span>{exo.mode === "duree" ? "Sec." : exo.parCote ? "Rép. / côté" : "Rép."}</span>
+                <span>Faite</span>
+              </div>
+              {exoLog.series.map((x, i) => {
+                const valeur = (exo.mode === "reps" ? x.reps : x.dureeSec) ?? "–";
+                const texte = `${kilos ? `${x.charge === undefined ? "charge à choisir" : `${nombre(x.charge)} kilos`}, ` : ""}${valeur} ${exo.mode === "reps" ? "répétitions" : "secondes"}`;
+                return (
+                  <div key={i} className={`serie ${i === serie ? "serie-active" : ""}`}>
+                    <button className="serie-valeurs" aria-label={`Modifier la série ${i + 1} : ${texte}`} onClick={() => setFeuille({ type: "serie", exo, serie: i })}>
+                      <span>{i + 1}</span>
+                      {kilos && <span>{x.charge === undefined ? "choisir" : nombre(x.charge)}</span>}
+                      <span>{valeur}</span>
                     </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <button
-            className={`ligne ${log.routineFaite ? "ligne-faite" : ""}`}
-            onClick={() => {
-              setEchauffementFerme(false);
-              maj((l) => void (l.routineFaite = false));
-            }}
-          >
-            <span className="ligne-exo">
-              <span>{routine.nom}</span>
-              <span className="chiffres">{log.routineFaite ? "✓" : faites > 0 ? "Pas fait" : "7 min"}</span>
-            </span>
-          </button>
-        ))}
+                    <button
+                      className="coche"
+                      role="checkbox"
+                      aria-checked={x.faite}
+                      aria-label={`Série ${i + 1} faite`}
+                      onClick={() => (x.faite ? modifierSerie(exo, i, { faite: false }) : valideOuChoisit(i))}
+                    >
+                      <span>
+                        {x.faite && (
+                          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18">
+                            <path d="M3 9.5 7.2 14 15 4.5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
-      {reguliers.map(([b, i]) => carte(b, i))}
-
-      {optionnels.length > 0 && (
+      {aFaire.length > 0 && (
         <>
-          <h2 className="titre-groupe">Si tu as le temps</h2>
-          {optionnels.map(([b, i]) => carte(b, i))}
+          <h2 className="titre-groupe">{echauffement ? "La séance" : "Le reste de la séance"}</h2>
+          {aFaire.map(ligne)}
+        </>
+      )}
+      {(finis.length > 0 || (routine && log.demarree && !echauffement)) && (
+        <>
+          <h2 className="titre-groupe">Terminé</h2>
+          {routine && log.demarree && !echauffement && (
+            <button
+              className="ligne"
+              disabled={faites > 0}
+              onClick={() => {
+                setEchauffementFerme(false);
+                maj((l) => void (l.routineFaite = false));
+              }}
+            >
+              <span />
+              <span>{routine.nom}</span>
+              <span className="doux">{log.routineFaite ? "Fait" : "Pas fait"}</span>
+            </button>
+          )}
+          {finis.map(ligne)}
         </>
       )}
 
@@ -321,10 +341,10 @@ export function SessionScreen({
       {log.demarree && faites < total && <button className="lien large" onClick={terminer}>Terminer maintenant</button>}
 
       <div className="barre">
-        {noteEnCours ? (
+        {noteEnCours && (
           <div className="ressenti" role="group" aria-label={`Dernière série : ${noteEnCours.nom}`}>
             <p>
-              <b>{noteEnCours.nom}</b> : la dernière série ?
+              <b>{noteEnCours.nom}</b>, la dernière série ?
             </p>
             <div>
               {EFFORTS.map(([id, nom, aide]) => (
@@ -335,17 +355,17 @@ export function SessionScreen({
               ))}
             </div>
           </div>
-        ) : null}
-        {t && (
-          <div className={`chrono ${t.finished ? "chrono-fini" : ""}`}>
-            <span className="chrono-fond" style={{ transform: `scaleX(${t.finished ? 1 : timer.remaining / t.totalSec})` }} />
-            <span className="chrono-temps chiffres" role="timer">{t.finished ? "C'est reparti" : chrono(timer.remaining)}</span>
-            {!t.finished && <button onClick={() => timer.addSec(30)}>+30 s</button>}
-            <button onClick={timer.dismiss}>{t.finished ? "OK" : "Passer"}</button>
-          </div>
         )}
         {!log.demarree ? (
           <button className="principal" onClick={() => maj(() => undefined)}>Commencer</button>
+        ) : t && !t.finished ? (
+          <div className="repos">
+            <span>
+              {t.mode === "repos" ? "Repos" : "Chrono"} <b role="timer">{chrono(timer.remaining)}</b>
+            </span>
+            <button className="discret" onClick={() => timer.addSec(30)}>+ 30 s</button>
+            <button className="principal" onClick={timer.dismiss}>{t.mode === "repos" ? "Reprendre" : "Arrêter"}</button>
+          </div>
         ) : echauffement ? (
           <button
             className="principal"
@@ -356,32 +376,25 @@ export function SessionScreen({
           >
             Échauffement fait
           </button>
-        ) : suivante ? (
+        ) : serie >= 0 ? (
           <div className="valider">
-            {suivante.exo.mode === "duree" && (
-              <button
-                className="discret"
-                onClick={() => timer.start(suivante.exo.nom, logDe(suivante.exo.id).series[suivante.serie].dureeSec ?? 30, "exo")}
-              >
-                Chrono
-              </button>
+            <button className="discret" onClick={() => setFeuille({ type: "machine", exo })}>{kilos ? "Machine prise" : "Changer"}</button>
+            {exo.mode === "duree" && (
+              <button className="discret" onClick={() => timer.start(exo.nom, exoLog.series[serie].dureeSec ?? 30, "exo")}>Chrono</button>
             )}
-            <button
-              className="principal"
-              onClick={() => (sansCharge ? setFeuille({ type: "serie", ...suivante }) : valider(suivante))}
-            >
-              <small>
-                {suivante.exo.nom}, série {suivante.serie + 1}
-              </small>
-              <span className="chiffres">
-                {sansCharge ? "Choisir la charge" : `Valider ${decrire(suivante.exo, logDe(suivante.exo.id).series[suivante.serie], logDe(suivante.exo.id).varianteId)}`}
-              </span>
+            <button className="principal" onClick={() => valideOuChoisit(serie)}>
+              {kilos && exoLog.series[serie].charge === undefined ? "Choisir la charge" : `Série ${serie + 1} faite`}
             </button>
+          </div>
+        ) : prochain !== null ? (
+          <div className="valider">
+            {exoLog.saute && <button className="discret" onClick={() => maj((l) => passer(exoDans(l, exo.id)))}>Remettre</button>}
+            <button className="principal" onClick={() => continuer(iBloc, log)}>Exercice suivant</button>
           </div>
         ) : (
           <button className="principal" onClick={terminer}>Terminer la séance</button>
         )}
-        <span className="sr" role="status">{t?.finished ? "Repos terminé" : ""}</span>
+        <span className="sr" role="status">{t?.finished ? (t.mode === "repos" ? "Repos terminé" : "Temps écoulé") : ""}</span>
       </div>
 
       {feuille?.type === "geste" && (
@@ -393,6 +406,7 @@ export function SessionScreen({
           log={logDe(feuille.exo.id)}
           serie={feuille.serie}
           cran={data.exerciseState[feuille.exo.id]?.parVariante[logDe(feuille.exo.id).varianteId]?.cran}
+          raison={objectifDuJour(feuille.exo, logDe(feuille.exo.id).varianteId, data).raison}
           onChange={(patch) => modifierSerie(feuille.exo, feuille.serie, patch)}
           onValider={() => valider({ exo: feuille.exo, serie: feuille.serie })}
           onCran={(c) => {
@@ -404,27 +418,22 @@ export function SessionScreen({
       )}
       {feuille?.type === "machine" && (
         <FeuilleMachine
-          bloc={liste[feuille.bloc]}
-          logs={liste[feuille.bloc].map((e) => logDe(e.id))}
-          etats={(id) => data.exerciseState[id]?.parVariante ?? {}}
-          separe={liste[feuille.bloc][0].superset ? log.separes?.includes(liste[feuille.bloc][0].superset!) ?? false : undefined}
-          onChoisir={choisirVariante}
+          exo={feuille.exo}
+          log={logDe(feuille.exo.id)}
+          etats={data.exerciseState[feuille.exo.id]?.parVariante ?? {}}
+          separe={feuille.exo.superset ? (log.separes?.includes(feuille.exo.superset) ?? false) : undefined}
+          onChoisir={(v) => choisirVariante(feuille.exo, v)}
           onSeparer={() => {
-            const g = liste[feuille.bloc][0].superset!;
+            const g = feuille.exo.superset!;
             maj((l) => {
               l.separes = l.separes?.includes(g) ? l.separes.filter((x) => x !== g) : [...(l.separes ?? []), g];
             });
             setFeuille(null);
           }}
-          onPasser={(exo) => {
-            const l = maj((x) => {
-              passer(exoDans(x, exo.id));
-            });
+          onPasser={() => {
+            const l = maj((x) => passer(exoDans(x, feuille.exo.id)));
             setFeuille(null);
-            if (!serieSuivante(liste[feuille.bloc], l)) {
-              const n = blocSuivant(liste, feuille.bloc, l);
-              if (n !== null) setOuvertId(liste[n][0].id);
-            }
+            continuer(iBloc, l);
           }}
           onFermer={() => setFeuille(null)}
         />

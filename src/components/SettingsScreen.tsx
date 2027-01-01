@@ -67,8 +67,8 @@ export function SettingsScreen({
       <div className="card">
         <h3>Thème</h3>
         <div className="bascule" role="group" aria-label="Thème">
-          {(["auto", "clair", "sombre"] as const).map((t) => (
-            <button key={t} aria-pressed={data.settings.theme === t} onClick={() => onMajSettings({ ...data.settings, theme: t })}>
+          {(["sombre", "clair"] as const).map((t) => (
+            <button key={t} aria-pressed={(data.settings.theme === "clair") === (t === "clair")} onClick={() => onMajSettings({ ...data.settings, theme: t })}>
               {t.charAt(0).toUpperCase() + t.slice(1)}
             </button>
           ))}

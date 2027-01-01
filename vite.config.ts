@@ -19,8 +19,8 @@ export default defineConfig({
         scope: "/suivi-muscu/",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#0c0c0e",
-        theme_color: "#0c0c0e",
+        background_color: "#17131c",
+        theme_color: "#17131c",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -33,7 +33,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         navigateFallback: "/suivi-muscu/index.html",
         // Le corps 3D (2,5 Mo) n'est téléchargé qu'à la première démo, puis reste disponible hors ligne.
         runtimeCaching: [

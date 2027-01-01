@@ -1,6 +1,6 @@
 // Logique d'une séance, sans interface : création, reprise d'un brouillon, performances.
 
-import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, objectif, type Objectif } from "./progression";
+import { aCharge, chargeDeTravail, cranParDefaut, demandeRessenti, formatValeurs, nombre, objectif, type Objectif } from "./progression";
 import type { AppData, Exercice, ExoLog, Seance, SessionRecord, SetLog } from "./types";
 
 export function nbSeriesFaites(session: SessionRecord): number {
@@ -20,6 +20,22 @@ export function objectifDuJour(
   cran = data.exerciseState[exo.id]?.parVariante[varianteId]?.cran
 ): Objectif {
   return objectif(exo, varianteId, data.sessions, cran ?? cranParDefaut(exo.variantes.find((v) => v.id === varianteId)));
+}
+
+/** Dernier passage sur cette machine, à la charge de travail : « 50 × 9, 9, 8 ». */
+export function derniereFois(exo: Exercice, varianteId: string, sessions: SessionRecord[]): string | undefined {
+  const passages = sessions
+    .filter((s) => s.statut === "terminee")
+    .sort((a, b) => a.dateDebut.localeCompare(b.dateDebut))
+    .flatMap((s) => s.exercices.filter((e) => e.exerciceId === exo.id && e.varianteId === varianteId && !e.saute))
+    .map((e) => e.series.filter((s) => s.faite))
+    .filter((series) => series.length > 0);
+  const series = passages[passages.length - 1];
+  if (!series) return undefined;
+  const charge = aCharge(exo, varianteId) ? chargeDeTravail(series) : undefined;
+  const valeurs = series.filter((s) => charge === undefined || s.charge === charge).flatMap((s) => (exo.mode === "reps" ? s.reps : s.dureeSec) ?? []);
+  const texte = (new Set(valeurs).size === 1 ? valeurs.slice(0, 1) : valeurs).join(", ") + (exo.mode === "duree" ? " s" : "");
+  return charge === undefined ? texte : `${nombre(charge)} × ${texte}`;
 }
 
 /** Séries préremplies avec l'objectif du jour. */
@@ -105,6 +121,20 @@ export function appliquerPerformances(data: AppData, session: SessionRecord): Ap
   return { ...data, exerciseState };
 }
 
+/** « 3 × 10, 15 kg » : ce qu'il reste à savoir d'un exercice qui n'est pas ouvert. */
+export function resume(exo: Exercice, log: ExoLog): string {
+  if (log.saute) return "Passé";
+  const n = log.series.filter((s) => s.faite).length;
+  if (n === log.series.length) return "Fait";
+  if (n > 0) return `${n} sur ${log.series.length}`;
+  const valeurs = log.series.map((s) => (exo.mode === "reps" ? s.reps : s.dureeSec) ?? 0);
+  const { charge } = log.series[0];
+  return (
+    formatValeurs(valeurs, exo.mode === "duree" ? " s" : "") +
+    (aCharge(exo, log.varianteId) ? (charge === undefined ? ", à choisir" : `, ${nombre(charge)} kg`) : "")
+  );
+}
+
 /** Abandonne la suite d'un exercice : les séries faites restent, sinon il est noté passé. */
 export function passer(log: ExoLog): void {
   if (log.series.some((s) => s.faite)) log.series = log.series.filter((s) => s.faite);
@@ -132,7 +162,7 @@ export function ressentisManquants(seance: Seance, session: SessionRecord): Exer
 
 // ===== Déroulé : blocs, série suivante, durée =====
 
-const REPOS_DUO_SEC = 75;
+export const REPOS_DUO_SEC = 75;
 const SERIE_SEC = 45;
 const INSTALLATION_SEC = 60;
 const ECHAUFFEMENT_SEC = 7 * 60;

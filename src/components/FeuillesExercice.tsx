@@ -47,13 +47,11 @@ export function FeuilleGeste({ exo, varianteId, onFermer }: { exo: Exercice; var
       )}
       {variante?.note && <p className="doux">{variante.note}</p>}
       <p className="doux petit">{REGLE_COMMUNE}</p>
-      {demo && (
-        <p className="doux petit">
-          Modèle adapté de <a href="https://github.com/cadenburleson/fitnit-anatomy">Fitnit Anatomy by Caden Burleson</a>,{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. BodyParts3D, © The Database Center for Life
-          Science licensed under CC Attribution 4.0 International.
-        </p>
-      )}
+      <p className="doux petit">
+        Modèle adapté de <a href="https://github.com/cadenburleson/fitnit-anatomy">Fitnit Anatomy by Caden Burleson</a>,{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. BodyParts3D, © The Database Center for Life
+        Science licensed under CC Attribution 4.0 International.
+      </p>
     </Feuille>
   );
 }
@@ -63,6 +61,7 @@ export function FeuilleSerie({
   log,
   serie,
   cran,
+  raison,
   onChange,
   onValider,
   onCran,
@@ -72,6 +71,8 @@ export function FeuilleSerie({
   log: ExoLog;
   serie: number;
   cran: number | undefined;
+  /** Pourquoi cet objectif aujourd'hui. */
+  raison: string;
   onChange: (patch: Partial<SetLog>) => void;
   onValider: () => void;
   onCran: (cran: number) => void;
@@ -84,15 +85,7 @@ export function FeuilleSerie({
   return (
     <Feuille titre={`${exo.nom}, série ${serie + 1}`} onFermer={onFermer}>
       {kilos && (
-        <>
-          <Pas label="Charge" unite="kg" valeur={s.charge} pas={pas} onChange={(charge) => onChange({ charge })} />
-          <div className="crans" role="group" aria-label="Plus petit saut de charge">
-            <span>Cran</span>
-            {CRANS.map((c) => (
-              <button key={c} aria-pressed={c === pas} onClick={() => onCran(c)}>{nombre(c)}</button>
-            ))}
-          </div>
-        </>
+        <Pas label="Charge" unite="kg" valeur={s.charge} pas={pas} onChange={(charge) => onChange({ charge })} />
       )}
       {reps ? (
         <Pas label="Répétitions" unite={exo.parCote ? "reps par côté" : "reps"} valeur={s.reps} pas={1} onChange={(r) => onChange({ reps: r })} />
@@ -100,6 +93,17 @@ export function FeuilleSerie({
         <Pas label="Durée" unite="secondes" valeur={s.dureeSec} pas={5} onChange={(d) => onChange({ dureeSec: d })} />
       )}
       {kilos && !s.faite && <p className="doux petit">La charge s'applique aussi aux séries suivantes.</p>}
+      <p className="petit">{raison}</p>
+      {kilos && (
+        <details>
+          <summary>Cette machine monte de {nombre(pas)} kg en {nombre(pas)} kg</summary>
+          <div className="crans" role="group" aria-label="Plus petit saut de charge, en kilos">
+            {CRANS.map((c) => (
+              <button key={c} aria-pressed={c === pas} onClick={() => onCran(c)}>{nombre(c)}</button>
+            ))}
+          </div>
+        </details>
+      )}
       <button className="principal" onClick={onFermer}>C'est bon</button>
       <button
         className="lien large"
@@ -116,8 +120,8 @@ export function FeuilleSerie({
 }
 
 export function FeuilleMachine({
-  bloc,
-  logs,
+  exo,
+  log,
   etats,
   separe,
   onChoisir,
@@ -125,54 +129,49 @@ export function FeuilleMachine({
   onPasser,
   onFermer
 }: {
-  bloc: Exercice[];
-  logs: ExoLog[];
-  etats: (exerciceId: string) => Record<string, VarianteState>;
+  exo: Exercice;
+  log: ExoLog;
+  etats: Record<string, VarianteState>;
   /** undefined : l'exercice ne fait partie d'aucun duo. */
   separe?: boolean;
-  onChoisir: (exo: Exercice, varianteId: string) => void;
+  onChoisir: (varianteId: string) => void;
   onSeparer: () => void;
-  onPasser: (exo: Exercice) => void;
+  onPasser: () => void;
   onFermer: () => void;
 }) {
   return (
-    <Feuille titre="Adapter" onFermer={onFermer}>
-      <p>Machine prise ? Ferme et touche un autre exercice : tu reviendras sur celui-ci après. Ou change ici.</p>
+    <Feuille titre={exo.nom} onFermer={onFermer}>
+      <p>Pour attendre que la machine se libère, ferme et touche un autre exercice de la séance. Sinon, remplace-la :</p>
+      {[...exo.variantes]
+        .filter((v) => !v.interdit)
+        .sort((a, b) => a.rang - b.rang)
+        .map((v) => {
+          const active = v.id === log.varianteId;
+          const derniere = etats[v.id]?.derniereCharge;
+          return (
+            <button key={v.id} className="choix" aria-pressed={active} onClick={() => onChoisir(v.id)}>
+              <b>{v.nom}</b>
+              <span>
+                {[active && "Choisie", v.machine ?? v.materiel, derniere !== undefined && `${nombre(derniere)} kg la dernière fois`]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </button>
+          );
+        })}
       {separe !== undefined && (
         <button className="choix" onClick={onSeparer}>
           <b>{separe ? "Remettre en duo" : "Séparer le duo"}</b>
-          <span>{separe ? "Un seul repos pour les deux" : "Un exercice après l'autre"}</span>
+          <span>{separe ? "Un seul repos pour les deux exercices" : "Un exercice après l'autre, chacun son repos"}</span>
         </button>
       )}
-      {bloc.map((exo, i) => (
-        <section key={exo.id}>
-          <h3>{exo.nom}</h3>
-          {[...exo.variantes]
-            .filter((v) => !v.interdit)
-            .sort((a, b) => a.rang - b.rang)
-            .map((v) => {
-              const active = v.id === logs[i].varianteId;
-              const derniere = etats(exo.id)[v.id]?.derniereCharge;
-              return (
-                <button key={v.id} className="choix" aria-pressed={active} onClick={() => onChoisir(exo, v.id)}>
-                  <b>{v.nom}</b>
-                  <span>
-                    {[active && "Choisie", v.machine ?? v.materiel, derniere !== undefined && `${nombre(derniere)} kg la dernière fois`]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </button>
-              );
-            })}
-          <button className="lien large" onClick={() => onPasser(exo)}>
-            {logs[i].saute
-              ? "Remettre dans la séance"
-              : logs[i].series.some((s) => s.faite)
-                ? "Arrêter là, garder les séries faites"
-                : "Passer aujourd'hui"}
-          </button>
-        </section>
-      ))}
+      <button className="lien large" onClick={onPasser}>
+        {log.saute
+          ? "Remettre dans la séance"
+          : log.series.some((s) => s.faite)
+            ? "Arrêter là, garder les séries faites"
+            : "Passer aujourd'hui"}
+      </button>
     </Feuille>
   );
 }

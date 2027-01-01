@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import sauvegarde from "../data/suivi.json";
+import { getRepere } from "../src/data/muscles";
 import { getExercice, getRoutine, libelleExoVariante, getSeance, getSeances, ORDRE_MAISON, ORDRE_SUGGESTION, SEANCES_MAISON, SEANCES_SALLE } from "../src/data/program";
 
 describe("Programme v5", () => {
+  it("a un repère et une image de muscle pour chaque exercice actif", () => {
+    const images = Object.keys(import.meta.glob("../public/muscles/*.webp"));
+    const manquants = [...SEANCES_SALLE, ...SEANCES_MAISON]
+      .flatMap((s) => s.exercices.map((e) => e.id))
+      .filter((id) => !images.includes(`../public/muscles/${getRepere(id)?.image}.webp`));
+    expect(manquants).toEqual([]);
+  });
+
   it("propose les 4 séances salle dans l'ordre 1, 2, 3, +", () => {
     expect(getSeances("salle").map((s) => s.lettre)).toEqual(["1", "2", "3", "+"]);
     expect(ORDRE_SUGGESTION.every((id) => getSeance(id))).toBe(true);

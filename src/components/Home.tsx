@@ -1,6 +1,7 @@
 import { dateCourte, dateHeureLocale, debutSemaine, jourLocal } from "../dates";
 import { getOrdre, getSeance, getSeances } from "../data/program";
-import { nouvelleSession, secondesRestantes } from "../seance";
+import { getRepere, urlImage } from "../data/muscles";
+import { nouvelleSession, resume, secondesRestantes } from "../seance";
 import type { AppData, Mode, Seance, SeanceId } from "../types";
 
 const OBJECTIF_SEMAINE = 3;
@@ -56,6 +57,7 @@ export function Home({
   const brasTropTot =
     enAvant.id === "D" && derniere?.type === "H" && Date.now() - new Date(derniere.dateDebut).getTime() < 36 * 3600 * 1000;
   const duree = (s: Seance) => Math.round(secondesRestantes(s, nouvelleSession(s, data)) / 60);
+  const prevue = nouvelleSession(enAvant, data);
   const quand = (s: Seance) => (derniereFois.has(s.id) ? `Dernière le ${dateCourte(derniereFois.get(s.id)!)}` : "Jamais faite");
 
   return (
@@ -65,13 +67,32 @@ export function Home({
         <h1>{enAvant.nom}</h1>
         <p>{enAvant.dominante}</p>
         {!data.draft && (
-          <p className="chiffres">
+          <p>
             {enAvant.exercices.filter((e) => !e.optionnel).length} exercices, environ {duree(enAvant)} min
           </p>
         )}
         <button className="principal" onClick={() => onStart(enAvant.id)}>{data.draft ? "Reprendre" : "Ouvrir la séance"}</button>
         {data.draft && <button className="lien large" onClick={onAbandonner}>Abandonner cette séance</button>}
       </section>
+
+      {!data.draft && (
+        <ul className="contenu">
+          {prevue.exercices.map((log, i) => {
+            const exo = enAvant.exercices[i];
+            const repere = getRepere(exo.id);
+            return (
+              <li key={exo.id} className="ligne">
+                {repere ? <img src={urlImage(repere.image)} alt="" /> : <span />}
+                <span>
+                  {exo.nom}
+                  {exo.optionnel && <small>Si tu as le temps</small>}
+                </span>
+                <span className="doux">{resume(exo, log)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {brasTropTot && <p className="alerte">Tu as fait le haut du corps il y a moins de 36 h : tes bras sont encore fatigués.</p>}
       {mode === "salle" && consecutifs >= 2 && (
@@ -80,7 +101,7 @@ export function Home({
 
       <div className="semaine">
         <span>Cette semaine</span>
-        <span className="chiffres">
+        <span>
           {cetteSemaine} séance{cetteSemaine > 1 ? "s" : ""} sur {OBJECTIF_SEMAINE}
         </span>
         <progress max={OBJECTIF_SEMAINE} value={Math.min(cetteSemaine, OBJECTIF_SEMAINE)} aria-hidden="true" />
@@ -88,14 +109,12 @@ export function Home({
 
       <h2 className="titre-groupe">Autres séances</h2>
       {autres.map((s) => (
-        <button key={s.id} className="ligne" onClick={() => onStart(s.id)}>
-          <span className="ligne-exo">
-            <span>
-              <b>{s.nom}</b>
-              <small>{quand(s)}</small>
-            </span>
-            <span className="chiffres">{duree(s)} min</span>
+        <button key={s.id} className="ligne ligne-seance" onClick={() => onStart(s.id)}>
+          <span>
+            {s.nom}
+            <small>{quand(s)}</small>
           </span>
+          <span className="doux">{duree(s)} min</span>
         </button>
       ))}
 

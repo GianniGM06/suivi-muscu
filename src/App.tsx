@@ -47,10 +47,8 @@ export default function App() {
   }, [data]);
 
   useEffect(() => {
-    const theme = data.settings.theme;
-    const racine = document.documentElement;
-    if (theme === "auto") racine.removeAttribute("data-theme");
-    else racine.setAttribute("data-theme", theme);
+    // Sombre par défaut ; « auto », l'ancien réglage, vaut sombre.
+    document.documentElement.toggleAttribute("data-clair", data.settings.theme === "clair");
   }, [data.settings.theme]);
 
   const chronoFini = timer.state?.finished ?? false;

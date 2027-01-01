@@ -13,6 +13,8 @@ Interface et code en français. Un push sur `main` met l'app en ligne ; un commi
 - La charge et les répétitions du jour viennent de `src/progression.ts`, règle de l'équipe coach testée dans `tests/seance.test.ts`. Pas de RPE.
 - `superset` : même groupe et exercices voisins = enchaînés avec un seul repos. `optionnel` : placé en fin de séance, jamais compté comme sauté.
 - Fiche de conseils : prise et geste ne valent que pour la variante de rang 1. Une démo 3D est rattachée à une variante (`src/3d/demos.ts`), pas à un exercice.
+- Écran de séance = une fiche (choix de Gianni, janvier 2027) : sombre, compacte, une seule action principale en bas, toute la séance listée dessous. Pas de gros caractères ni d'infos répétées.
+- Tout exercice d'une séance active a un repère dans `src/data/muscles.ts` (image du muscle, nom court, prise de la variante de rang 1).
 - Un brouillon de séance peut survivre à une mise à jour du programme : passer par `reconcilierBrouillon`, ne pas associer par position.
 - Les dates sont stockées en UTC et affichées en heure locale (`src/dates.ts`).
 

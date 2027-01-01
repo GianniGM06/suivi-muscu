@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getConseil } from "../src/data/conseils";
 import { getSeance, getSeances } from "../src/data/program";
 import { objectif } from "../src/progression";
-import { blocs, blocSuivant, changerCran, cloturer, nouvelleSession, passer, reposApres, ressentisManquants, secondesRestantes, serieSuivante } from "../src/seance";
+import { blocs, blocSuivant, changerCran, cloturer, derniereFois, nouvelleSession, passer, reposApres, ressentisManquants, resume, secondesRestantes, serieSuivante } from "../src/seance";
 import type { AppData, Effort, Exercice, SessionRecord } from "../src/types";
 import { toSyncPayload } from "../src/sync/filter";
 
@@ -194,5 +194,26 @@ describe("Conseils et confidentialité", () => {
     const texte = JSON.stringify(toSyncPayload(d));
     expect(texte).toContain('"effort":"facile"');
     expect(texte).not.toMatch(/gene|Épaule/);
+  });
+});
+
+describe("Fiche de séance", () => {
+  it("rappelle le dernier passage à la charge de travail", () => {
+    const passages = (f: Fait[]) => derniereFois(exo(), "v", seancesDe("x", f));
+    expect(passages([])).toBeUndefined();
+    expect(passages([{ ilYa: 9, charge: 40, reps: [8, 8, 8] }, { ilYa: 2, charge: 42.5, reps: [9, 9, 8] }])).toBe("42,5 × 9, 9, 8");
+    expect(passages([{ ilYa: 2, charge: 40, reps: [8, 8, 8] }])).toBe("40 × 8");
+    expect(derniereFois(exo(), "autre", seancesDe("x", [{ ilYa: 2, charge: 40, reps: [8] }]))).toBeUndefined();
+  });
+
+  it("résume un exercice fermé selon son avancement", () => {
+    const e = exo();
+    const log = { exerciceId: "x", varianteId: "v", saute: false, series: [1, 2, 3].map(() => ({ charge: 37.5, reps: 8, faite: false })) };
+    expect(resume(e, log)).toBe("3 × 8, 37,5 kg");
+    expect(resume(e, { ...log, series: log.series.map((x) => ({ ...x, charge: undefined })) })).toBe("3 × 8, à choisir");
+    log.series[0].faite = true;
+    expect(resume(e, log)).toBe("1 sur 3");
+    expect(resume(e, { ...log, series: log.series.map((x) => ({ ...x, faite: true })) })).toBe("Fait");
+    expect(resume(e, { ...log, saute: true })).toBe("Passé");
   });
 });
