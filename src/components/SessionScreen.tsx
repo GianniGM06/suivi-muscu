@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getDemo } from "../3d/demos";
+import { gestesDeLaSeance, getGeste, preparerGestes } from "../3d/demos";
 import { getConseil } from "../data/conseils";
 import { getRepere, imageFiche, urlImage } from "../data/muscles";
 import { seanceDuJour } from "../data/plan";
@@ -28,11 +28,12 @@ import {
   seriesPrevues,
   type SerieVisee
 } from "../seance";
-import type { AppData, Effort, Exercice, ExoLog, Seance, SeanceId, SessionRecord, SetLog } from "../types";
-import { FeuilleGeste, FeuilleMachine, FeuilleSerie } from "./FeuillesExercice";
+import type { AppData, Effort, Exercice, ExoLog, RoutineItem, Seance, SeanceId, SessionRecord, SetLog } from "../types";
+import { FeuilleEchauffement, FeuilleGeste, FeuilleMachine, FeuilleSerie } from "./FeuillesExercice";
 
 type FeuilleOuverte =
   | { type: "geste"; exo: Exercice }
+  | { type: "echauffement"; item: RoutineItem }
   | { type: "serie"; exo: Exercice; serie: number }
   | { type: "machine"; exo: Exercice };
 
@@ -97,6 +98,8 @@ export function SessionScreen({
   const total = prevus.reduce((n, e) => n + logDe(e.id).series.length, 0);
   const faites = prevus.reduce((n, e) => n + logDe(e.id).series.filter((s) => s.faite).length, 0);
   const secondes = secondesRestantes(seance, log);
+
+  useEffect(() => void preparerGestes(gestesDeLaSeance(entiere)), [entiere]);
 
   useEffect(() => {
     if (premierRendu.current) premierRendu.current = false;
@@ -244,10 +247,10 @@ export function SessionScreen({
           <ul className="echauffement">
             {routine.items.map((it) => (
               <li key={it.id}>
-                <span>
+                <button className="mouvement" onClick={() => setFeuille({ type: "echauffement", item: it })}>
                   <b>{it.nom}</b>
                   <small>{it.detail}</small>
-                </span>
+                </button>
                 {it.dureeSec && (
                   <button className="discret" onClick={() => timer.start(it.nom, it.dureeSec!, "exo")}>
                     {minutesSecondes(it.dureeSec)}
@@ -263,7 +266,7 @@ export function SessionScreen({
           <div className="fiche">
             <button className="fiche-image" onClick={() => setFeuille({ type: "geste", exo })}>
               {image && <img src={urlImage(image)} alt="" />}
-              <span>{getDemo(exoLog.varianteId) ? "Geste en 3D" : "Conseils"}</span>
+              <span>{getGeste(exoLog.varianteId, exo.parCote) ? "Geste en 3D" : "Conseils"}</span>
             </button>
             <div>
               <h1>{exo.nom}</h1>
@@ -434,6 +437,7 @@ export function SessionScreen({
       {feuille?.type === "geste" && (
         <FeuilleGeste exo={feuille.exo} varianteId={logDe(feuille.exo.id).varianteId} onFermer={() => setFeuille(null)} />
       )}
+      {feuille?.type === "echauffement" && <FeuilleEchauffement item={feuille.item} onFermer={() => setFeuille(null)} />}
       {feuille?.type === "serie" && (
         <FeuilleSerie
           exo={feuille.exo}

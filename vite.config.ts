@@ -35,12 +35,13 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         navigateFallback: "/suivi-muscu/index.html",
-        // Le corps 3D (2,5 Mo) n'est téléchargé qu'à la première démo, puis reste disponible hors ligne.
+        // Gestes 3D : hors du préchargement (6,5 Mo), demandés séance par séance puis gardés hors ligne.
+        // Changer le nom du cache quand un fichier .glb est modifié, sinon l'ancien reste affiché.
         runtimeCaching: [
           {
             urlPattern: ({ url }: { url: URL }) => url.pathname.endsWith(".glb"),
             handler: "CacheFirst",
-            options: { cacheName: "modeles-3d", cacheableResponse: { statuses: [200] } }
+            options: { cacheName: "gestes-3d-1", cacheableResponse: { statuses: [200] } }
           }
         ]
       }
