@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getConseil } from "../src/data/conseils";
+import { seanceDuJour } from "../src/data/plan";
 import { getSeance, getSeances } from "../src/data/program";
 import { objectif } from "../src/progression";
 import { blocs, blocSuivant, changerCran, cloturer, derniereFois, nouvelleSession, passer, reposApres, ressentisManquants, resume, secondesRestantes, serieSuivante } from "../src/seance";
@@ -176,10 +177,18 @@ describe("Déroulé de la séance", () => {
     expect(cloturer(s, seance).exercices.length).toBe(seance.exercices.length);
   });
   it("tient dans la pause de midi pour chaque séance en salle", () => {
-    for (const id of ["H", "D", "B"] as const) {
-      const minutes = secondesRestantes(getSeance(id)!, nouvelleSession(getSeance(id)!, vide())) / 60;
-      expect(minutes, id).toBeLessThan(60);
-    }
+    for (let semaine = 0; semaine < 11; semaine++)
+      for (const [id, jour] of [["D", 5], ["B", 6], ["O", 7], ["H", 9]] as const) {
+        const date = new Date(2027, 0, jour + 7 * semaine, 12);
+        const d = vide();
+        d.sessions = [{ id: "d", type: "D", dateDebut: new Date(2027, 0, 5 + 7 * semaine, 11).toISOString(), statut: "terminee", exercices: [], routineFaite: false, cardio: { fait: false } }];
+        const minutes = (courte: boolean) => {
+          const s = seanceDuJour(id, d, date, courte);
+          return secondesRestantes(s, nouvelleSession(s, d)) / 60;
+        };
+        expect(minutes(false), `${id} semaine ${semaine + 1}`).toBeLessThan(55);
+        expect(minutes(true), `${id} courte`).toBeLessThan(50);
+      }
   });
 });
 

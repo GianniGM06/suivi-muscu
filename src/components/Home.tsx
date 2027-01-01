@@ -1,5 +1,6 @@
 import { dateCourte, dateHeureLocale, debutSemaine, jourLocal } from "../dates";
-import { getOrdre, getSeance, getSeances } from "../data/program";
+import { DEBUT_PLAN, DERNIERE_SEMAINE, seanceDuJour, seanceSuggeree, semaineDuPlan, texteSemaine } from "../data/plan";
+import { getSeances } from "../data/program";
 import { getRepere, urlImage } from "../data/muscles";
 import { nouvelleSession, resume, secondesRestantes } from "../seance";
 import type { AppData, Mode, Seance, SeanceId } from "../types";
@@ -42,12 +43,14 @@ export function Home({
   /** undefined : rien à sauvegarder ni à restaurer. */
   onSync?: () => void;
 }) {
-  const ordre = getOrdre(mode);
+  const maintenant = new Date();
   const terminees = data.sessions.filter((s) => s.statut === "terminee");
-  const derniereDuMode = [...terminees].reverse().find((s) => ordre.includes(s.type));
-  const suggeree = (derniereDuMode ? ordre[(ordre.indexOf(derniereDuMode.type) + 1) % ordre.length] : ordre[0]) as SeanceId;
-  const enAvant = getSeance(data.draft?.type ?? suggeree)!;
-  const autres = getSeances(mode).filter((s) => s.id !== enAvant.id);
+  const { draft } = data;
+  const enAvant = draft
+    ? seanceDuJour(draft.type, data, new Date(draft.dateDebut), draft.courte)
+    : seanceDuJour(seanceSuggeree(mode, data, maintenant), data, maintenant);
+  const autres = getSeances(mode).filter((s) => s.id !== enAvant.id).map((s) => seanceDuJour(s.id, data, maintenant));
+  const semaine = mode === "salle" ? semaineDuPlan(data, maintenant) : null;
 
   const derniereFois = new Map(terminees.map((s) => [s.type, s.dateDebut]));
   const cetteSemaine = terminees.filter((s) => new Date(s.dateDebut) >= debutSemaine(new Date())).length;
@@ -94,6 +97,12 @@ export function Home({
         </ul>
       )}
 
+      {semaine !== null && (
+        <p className="semaine-plan">
+          <b>{maintenant < DEBUT_PLAN ? `Reprise le ${dateCourte(DEBUT_PLAN)}` : `Semaine ${semaine} sur ${DERNIERE_SEMAINE}`}</b> {texteSemaine(semaine)}
+        </p>
+      )}
+
       {brasTropTot && <p className="alerte">Tu as fait le haut du corps il y a moins de 36 h : tes bras sont encore fatigués.</p>}
       {mode === "salle" && consecutifs >= 2 && (
         <p className="alerte">Tu t'es entraîné {consecutifs} jours d'affilée. Le programme prévoit un repos avant le troisième.</p>
@@ -112,7 +121,7 @@ export function Home({
         <button key={s.id} className="ligne ligne-seance" onClick={() => onStart(s.id)}>
           <span>
             {s.nom}
-            <small>{quand(s)}</small>
+            <small>{s.id === "O" && semaine !== null && semaine < 3 ? "À partir de la semaine 3" : quand(s)}</small>
           </span>
           <span className="doux">{duree(s)} min</span>
         </button>

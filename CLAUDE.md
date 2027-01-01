@@ -11,6 +11,7 @@ Interface et code en français. Un push sur `main` met l'app en ligne ; un commi
 - Le dépôt est public. Tout nouveau champ de `AppData` est privé par défaut : il ne part sur GitHub que s'il est ajouté à `src/sync/filter.ts`.
 - `SessionRecord.gene` (gêne après séance) et `separes` restent sur le téléphone. `effort` (Facile / Bien / Trop dur) est publié : l'équipe coach le lit.
 - La charge et les répétitions du jour viennent de `src/progression.ts`, règle de l'équipe coach testée dans `tests/seance.test.ts`. Pas de RPE.
+- Reprise de janvier 2027 : `src/data/plan.ts` dit ce que chaque semaine (1 à 9, depuis le 4 janvier) change aux séances ; ses paliers passent avant la règle générale. Pour afficher une séance, passer par `seanceDuJour`, pas `getSeance`. Testé dans `tests/plan.test.ts`.
 - `superset` : même groupe et exercices voisins = enchaînés avec un seul repos. `optionnel` : placé en fin de séance, jamais compté comme sauté.
 - Fiche de conseils : prise et geste ne valent que pour la variante de rang 1. Une démo 3D est rattachée à une variante (`src/3d/demos.ts`), pas à un exercice.
 - Écran de séance = une fiche (choix de Gianni, janvier 2027) : sombre, compacte, une seule action principale en bas, toute la séance listée dessous. Pas de gros caractères ni d'infos répétées.

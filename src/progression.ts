@@ -1,7 +1,7 @@
 // Objectif du jour d'un exercice, calculé depuis l'historique. Remplace le RPE.
 // Méthode de l'équipe coach : monter quand le haut de la fourchette est tenu, jamais au ressenti seul.
 
-import type { Effort, Exercice, SessionRecord, SetLog, Variante } from "./types";
+import type { Effort, Etape, Exercice, SessionRecord, SetLog, Variante } from "./types";
 
 export interface Objectif {
   charge?: number;
@@ -21,13 +21,14 @@ const ECHAUFFEMENTS = new Set(["pullover-activation"]);
 export const demandeRessenti = (exo: Exercice): boolean =>
   exo.mode === "reps" && !SAUTS.has(exo.id) && !ECHAUFFEMENTS.has(exo.id);
 
-const COIFFE = new Set(["rotation-ext-a", "face-pull-h", "scaption-o", "m-face-pull", "m-rot-ext-v2"]);
+const COIFFE = new Set(["rotation-ext-a", "rot-ext-d", "face-pull-h", "face-pull-d", "scaption-o", "scaption-d", "m-face-pull", "m-rot-ext-v2"]);
 const JOUR = 24 * 3600 * 1000;
 
 export const nombre = (x: number): string => String(x).replace(".", ",");
 
 /** Plus petit saut de charge supposé, tant qu'il n'a pas été réglé pour cette variante. */
 export function cranParDefaut(v: Variante | undefined): number {
+  if (v?.materiel === "Élastique") return 5;
   return v?.materiel?.includes("Haltère") ? 2 : 2.5;
 }
 
@@ -161,6 +162,69 @@ export function objectif(
     valeurs: memes,
     hausse: "+1 rep",
     raison: grosCran ? `Vise ${haut} partout avant de monter : le cran suivant est gros.` : "Une répétition de plus que la dernière fois."
+  };
+}
+
+/** Objectif pendant la reprise : les paliers écrits par l'équipe coach passent avant la règle générale. */
+export function objectifEtape(
+  exo: Exercice,
+  varianteId: string,
+  sessions: SessionRecord[],
+  cran: number,
+  etape: Etape,
+  debutPlan: number,
+  maintenant = Date.now()
+): Objectif {
+  const libre = objectif(exo, varianteId, sessions, cran, maintenant);
+  if (SAUTS.has(exo.id)) return libre;
+  const max = (exo.mode === "duree" ? exo.dureeCibleSec : exo.repsMax) ?? 10;
+  const plein = (n: number) => Array<number>(exo.series).fill(n);
+  const passages = historique(exo.id, varianteId, sessions).filter((p) => p.date >= debutPlan);
+  const dernier = passages[passages.length - 1];
+  const c = dernier && chargeDeTravail(dernier.series);
+  const tenu = (p?: Passage) =>
+    p !== undefined &&
+    p.effort !== "dur" &&
+    p.gene <= 3 &&
+    p.series.length >= exo.series &&
+    p.series.every((s) => s.charge === c && ((exo.mode === "duree" ? s.dureeSec : s.reps) ?? 0) >= max);
+  const moinsUn = (x: number): Objectif => ({ charge: x > cran ? x - cran : x, valeurs: plein(max), raison: "C'était trop dur : un cran de moins." });
+
+  const ecriteIci = (etape.varianteId ?? varianteId) === varianteId;
+  if (aCharge(exo, varianteId)) {
+    if (etape.charge !== undefined && ecriteIci) {
+      const ecrite = etape.charge;
+      if (c === undefined || dernier.date < etape.depuis) {
+        // Nouveau palier : après un « Trop dur », on ne monte pas.
+        const charge = c !== undefined && dernier.effort === "dur" ? Math.min(c, ecrite) : ecrite;
+        const nouvelle = etape.hausse && c !== undefined && charge > c;
+        return { charge, valeurs: plein(nouvelle ? (exo.repsMin ?? max) : max), raison: "Charge écrite dans ton programme de reprise." };
+      }
+      if (etape.puis !== undefined && c < etape.puis && tenu(dernier))
+        return { charge: etape.puis, valeurs: plein(exo.repsMin ?? max), hausse: `+${nombre(etape.puis - c)} kg`, raison: "Objectif tenu partout : tu passes à la charge suivante du programme." };
+      if (!etape.hausse) {
+        if (dernier.effort === "dur" && etape.baisse) return moinsUn(c);
+        return { charge: etape.garde ? c : Math.min(c, ecrite), valeurs: plein(max), raison: "Charge fixée par ton programme cette semaine." };
+      }
+      return libre;
+    }
+    // Un cran de plus permis cette semaine, une seule fois.
+    if (etape.monte && c !== undefined && dernier.date < etape.semaineDepuis && tenu(dernier)) {
+      const faciles = [dernier, passages[passages.length - 2]].every((p) => p?.effort === "facile" && p.gene === 0);
+      if (!COIFFE.has(exo.id) || faciles)
+        return { charge: c + cran, valeurs: plein(exo.repsMin ?? max), hausse: `+${nombre(cran)} kg`, raison: "Ton programme prévoit un cran de plus cette semaine." };
+    }
+  }
+  if (aCharge(exo, varianteId) && c === undefined && ecriteIci && etape.defaut !== undefined)
+    return { charge: etape.defaut, valeurs: plein(max), raison: "Charge écrite dans ton programme de reprise." };
+  if (etape.hausse) return libre;
+  if (etape.baisse && c !== undefined && dernier.effort === "dur") return moinsUn(c);
+  // Pas de hausse : ni charge, ni répétitions au-dessus de la fourchette.
+  const monte = c !== undefined && libre.charge !== undefined && libre.charge > c;
+  return {
+    charge: monte ? c : libre.charge,
+    valeurs: monte || etape.baisse ? plein(max) : libre.valeurs.map((n) => Math.min(n, max)),
+    raison: libre.hausse ? "Pas de hausse prévue cette semaine." : libre.raison
   };
 }
 

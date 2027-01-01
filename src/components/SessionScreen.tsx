@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getDemo } from "../3d/demos";
 import { getConseil } from "../data/conseils";
 import { getRepere, imageFiche, urlImage } from "../data/muscles";
-import { getRoutine, getSeance } from "../data/program";
+import { seanceDuJour } from "../data/plan";
+import { getRoutine } from "../data/program";
 import { useEcranAllume } from "../hooks/useEcranAllume";
 import type { TimerApi } from "../hooks/useTimer";
 import { aCharge, nombre } from "../progression";
@@ -13,6 +14,7 @@ import {
   derniereFois,
   nbSeriesFaites,
   changerCran,
+  monteeEnCharge,
   nouvelleSession,
   objectifDuJour,
   REPOS_DUO_SEC,
@@ -26,7 +28,7 @@ import {
   seriesPrevues,
   type SerieVisee
 } from "../seance";
-import type { AppData, Effort, Exercice, ExoLog, SeanceId, SessionRecord, SetLog } from "../types";
+import type { AppData, Effort, Exercice, ExoLog, Seance, SeanceId, SessionRecord, SetLog } from "../types";
 import { FeuilleGeste, FeuilleMachine, FeuilleSerie } from "./FeuillesExercice";
 
 type FeuilleOuverte =
@@ -63,10 +65,19 @@ export function SessionScreen({
   onFinish: (d: SessionRecord) => void;
   onQuit: () => void;
 }) {
-  const seance = getSeance(seanceId)!;
+  const brouillon = data.draft?.type === seanceId ? data.draft : undefined;
+  // Une séance commencée garde la semaine et le format de son ouverture.
+  const [courte, setCourte] = useState(brouillon?.courte ?? false);
+  const [ouverture] = useState(() => new Date(brouillon?.dateDebut ?? Date.now()));
+  const [entiere, reduite] = useMemo(
+    () => [false, true].map((c) => seanceDuJour(seanceId, data, ouverture, c)),
+    // L'historique ne change pas pendant la séance.
+    [seanceId, ouverture] // eslint-disable-line
+  );
+  const seance = courte ? reduite : entiere;
   const routine = getRoutine(seance.routineId);
   const [log, setLog] = useState<SessionRecord>(() =>
-    data.draft?.type === seanceId ? reconcilierBrouillon(data.draft, seance, data) : nouvelleSession(seance, data)
+    brouillon ? reconcilierBrouillon(brouillon, seance, data) : nouvelleSession(seance, data)
   );
   const liste = blocs(seance, log.separes);
   const premierDe = (i: number, l: SessionRecord) => (serieSuivante(liste[i], l)?.exo ?? liste[i][0]).id;
@@ -80,7 +91,7 @@ export function SessionScreen({
   const exo = seance.exercices.find((e) => e.id === ouvertId)!;
   const exoLog = logDe(exo.id);
   const iBloc = liste.findIndex((b) => b.includes(exo));
-  const partenaire = liste[iBloc].find((e) => e !== exo && !logDe(e.id).saute);
+  const partenaires = liste[iBloc].filter((e) => e !== exo && !logDe(e.id).saute);
   const serie = exoLog.saute ? -1 : exoLog.series.findIndex((s) => !s.faite);
   const prevus = seance.exercices.filter((e) => !e.optionnel && !logDe(e.id).saute);
   const total = prevus.reduce((n, e) => n + logDe(e.id).series.length, 0);
@@ -128,6 +139,15 @@ export function SessionScreen({
       if ("charge" in patch) for (const s of series.slice(serie + 1)) if (!s.faite) s.charge = patch.charge;
     });
 
+  const minutesPour = (s: Seance) => Math.round(secondesRestantes(s, nouvelleSession(s, data)) / 60);
+  const basculerCourte = () => {
+    const s = courte ? entiere : reduite;
+    const l = { ...nouvelleSession(s, data), courte: !courte };
+    setCourte(!courte);
+    setLog(l);
+    setOuvertId(s.exercices[0].id);
+  };
+
   const noter = (id: string, effort: Effort) =>
     maj((l) => {
       exoDans(l, id).effort = effort;
@@ -171,6 +191,7 @@ export function SessionScreen({
   const kilos = aCharge(exo, exoLog.varianteId);
   const variante = exo.variantes.find((v) => v.id === exoLog.varianteId);
   const conseil = getConseil(exo.id);
+  const montee = monteeEnCharge(exo, exoLog);
   const repere = getRepere(exo.id);
   const image = imageFiche(exo.id, exoLog.varianteId);
   // Prise et geste ne sont écrits que pour la variante de rang 1.
@@ -178,7 +199,7 @@ export function SessionScreen({
   const faits: [string, string | undefined][] = [
     ["Muscle", repere?.muscle],
     ["Prise", principale ? repere?.prise : undefined],
-    ["Repos", minutesSecondes(partenaire ? REPOS_DUO_SEC : exo.reposSec)],
+    ["Repos", minutesSecondes(partenaires.length > 0 ? REPOS_DUO_SEC : exo.reposSec)],
     ["Dernière fois", derniereFois(exo, exoLog.varianteId, data.sessions) ?? "jamais"]
   ];
 
@@ -197,7 +218,7 @@ export function SessionScreen({
         {r ? <img src={urlImage(r.image)} alt="" /> : <span />}
         <span>
           {e.nom}
-          {(e === partenaire && !echauffement) || e.optionnel ? <small>{e.optionnel ? "Si tu as le temps" : "En duo avec l'exercice en cours"}</small> : null}
+          {(partenaires.includes(e) && !echauffement) || e.optionnel ? <small>{e.optionnel ? "Si tu as le temps" : "Enchaîné avec l'exercice en cours"}</small> : null}
         </span>
         <span className="doux">{resume(e, logDe(e.id))}</span>
       </button>
@@ -258,7 +279,13 @@ export function SessionScreen({
             </div>
           </div>
           {conseil && <p className="consigne">{principale ? conseil.mouvement : `À sentir : ${conseil.sentir}`}</p>}
-          {partenaire && <p className="consigne doux">Duo avec {partenaire.nom}, repos après.</p>}
+          {exo.etape?.consigne && <p className="consigne">{exo.etape.consigne}</p>}
+          {montee.length > 0 && (
+            <p className="consigne doux">
+              Avant : {montee.length > 1 ? "2 séries légères" : "1 série légère"}, {montee.map(nombre).join(" puis ")} kg.
+            </p>
+          )}
+          {partenaires.length > 0 && <p className="consigne doux">Enchaîne avec {partenaires.map((e) => e.nom).join(" et ")}, repos après.</p>}
 
           {exoLog.saute ? (
             <p className="passe">Passé aujourd'hui.</p>
@@ -357,7 +384,14 @@ export function SessionScreen({
           </div>
         )}
         {!log.demarree ? (
-          <button className="principal" onClick={() => maj(() => undefined)}>Commencer</button>
+          <>
+            <button className="principal" onClick={() => maj(() => undefined)}>Commencer</button>
+            {minutesPour(reduite) < minutesPour(entiere) && (
+              <button className="lien large" onClick={basculerCourte}>
+                {courte ? "Revenir à la séance complète" : `En retard ? Version courte, ${minutesPour(reduite)} min`}
+              </button>
+            )}
+          </>
         ) : t && !t.finished ? (
           <div className="repos">
             <span>

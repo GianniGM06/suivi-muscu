@@ -34,6 +34,23 @@ export interface Exercice {
   adaptations?: string;
   arret?: string;
   variantes: Variante[];
+  etape?: Etape; // posé par data/plan.ts pendant la reprise, absent du programme statique
+}
+
+/** Ce que le plan de reprise impose à un exercice pour la semaine en cours. */
+export interface Etape {
+  depuis: number; // début de l'étape (ms) : l'historique d'avant ne vaut plus pour sa charge
+  semaineDepuis: number; // début de la semaine en cours (ms)
+  charge?: number;
+  defaut?: number; // charge de départ si l'exercice n'a pas encore été fait depuis la reprise
+  varianteId?: string; // machine pour laquelle la charge est écrite
+  hausse: boolean; // false : la charge ne monte pas cette semaine
+  baisse?: boolean; // « Trop dur » fait descendre d'un cran
+  garde?: boolean; // semaine légère : dernière charge utilisée, même au-dessus de celle écrite
+  puis?: number; // charge suivante, une fois le haut de la fourchette tenu partout
+  monte?: boolean; // semaine où un cran de plus est permis
+  montee?: number; // séries légères avant la première série
+  consigne?: string;
 }
 
 export interface RoutineItem {
@@ -129,6 +146,7 @@ export interface SessionRecord {
   note?: string;
   gene?: { zone: string; note: number }; // note 0 = aucune gêne
   separes?: string[]; // duos séparés pendant cette séance
+  courte?: boolean; // version raccourcie, choisie avant de commencer
 }
 
 export interface PerfRecord {
@@ -171,6 +189,7 @@ export interface Settings {
   github: GithubConfig;
   theme: "auto" | "clair" | "sombre";
   son: boolean; // bip de fin de chrono (casque Bluetooth inclus)
+  semainesRefaites?: number; // semaines du programme recommencées : décale le calendrier
 }
 // NB : le mode (salle/maison) n'est PAS persisté — l'app rouvre toujours sur « Salle ».
 

@@ -478,6 +478,46 @@
    "sentir": "Une cheville ferme, comme un ressort.",
    "eviter": "Continuer si la cheville fait mal ou si les réceptions deviennent lourdes.",
    "focus": "geste"
+  },
+  "rot-ext-d": {
+   "muscle": "Coiffe des rotateurs, arrière d'épaule",
+   "prise": "Coude plié à 90° près du corps, petite serviette dessous, poignet droit.",
+   "mouvement": "Ouvre l'avant-bras vers l'extérieur en 2 s, reviens en 3 s.",
+   "sentir": "Une fatigue légère à l'arrière de l'épaule.",
+   "eviter": "Tourner le buste ou ouvrir jusqu'à une gêne devant.",
+   "focus": "controle"
+  },
+  "face-pull-d": {
+   "muscle": "Arrière d'épaule, coiffe, milieu du dos",
+   "prise": "Corde à hauteur du visage, pouces vers toi, un pas en arrière.",
+   "mouvement": "Tire vers le front en écartant les mains, finis pouces vers l'arrière, marque 1 s.",
+   "sentir": "L'arrière des épaules et entre les omoplates.",
+   "eviter": "Charger trop et finir en rowing penché.",
+   "focus": "controle"
+  },
+  "scaption-d": {
+   "muscle": "Coiffe des rotateurs, épaule",
+   "prise": "Pouces vers le haut, bras à environ 30° devant le corps.",
+   "mouvement": "Monte jusqu'à la hauteur des épaules, redescends en 3 s.",
+   "sentir": "L'épaule qui travaille sans que le cou se crispe.",
+   "eviter": "Monter jusqu'à la gêne ou hausser l'épaule.",
+   "focus": "controle"
+  },
+  "sautillements-b": {
+   "muscle": "Mollets, cheville",
+   "prise": "Pieds sous les hanches, genoux souples.",
+   "mouvement": "Rebonds bas et courts, d'abord sur place puis sur le côté, réception silencieuse.",
+   "sentir": "Une cheville ferme, comme un ressort.",
+   "eviter": "Continuer si la cheville fait mal ou si les réceptions deviennent lourdes.",
+   "focus": "geste"
+  },
+  "equilibre-b": {
+   "muscle": "Pied, cheville, hanche",
+   "prise": "Chaussure de salle, trois appuis au sol : talon, gros orteil, petit orteil.",
+   "mouvement": "Tiens sur une jambe, genou souple, regard fixe. Yeux fermés quand c'est facile.",
+   "sentir": "Le pied qui corrige en continu.",
+   "eviter": "S'entraîner loin d'un appui : garde un mur à portée.",
+   "focus": "controle"
   }
  },
  "portee": "Prise et mouvement décrivent la variante de rang 1. Pour une autre variante, n'afficher que muscle et sentir."
