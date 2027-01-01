@@ -143,7 +143,7 @@ suivi-muscu/
 │   ├── data/conseils.json         # prise, geste et sensation à chercher, par exercice
 │   ├── seance.ts                  # déroulé : duos, série suivante, repos, clôture
 │   ├── progression.ts             # charge et répétitions du jour, depuis l'historique
-│   ├── 3d/                        # gestes en 3D (corps : public/3d/body.glb)
+│   ├── 3d/                        # quel geste 3D pour quelle variante (fichiers : public/3d)
 │   ├── storage.ts                 # localStorage versionné (schemaVersion)
 │   ├── sync/filter.ts             # filtre de confidentialité (testé)
 │   ├── sync/github.ts             # API GitHub Contents : SHA, conflits, erreurs
@@ -162,9 +162,13 @@ suivi-muscu/
 
 ## Crédits
 
-Corps 3D adapté de [Fitnit Anatomy by Caden Burleson](https://github.com/cadenburleson/fitnit-anatomy),
+Images de muscles adaptées de [Fitnit Anatomy by Caden Burleson](https://github.com/cadenburleson/fitnit-anatomy),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). BodyParts3D, © The Database Center for Life Science
 licensed under CC Attribution 4.0 International.
+
+Corps et gestes 3D de `public/3d/` : [3D Exercise Library](https://github.com/Kevmorales/3d-exercise-library), compressés, et
+complétés par des gestes fabriqués sur le même squelette (`outils/3d/`). Leur licence (`public/3d/LICENSE.txt`) interdit de
+les revendre ou de les proposer en téléchargement : pour les réutiliser, partir du dépôt d'origine.
 
 *Cette application ne fournit aucun diagnostic médical. En cas de douleur qui persiste ou augmente : professionnel de santé.*
 

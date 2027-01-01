@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { gestesDeLaSeance, preparerGestes } from "../3d/demos";
 import { dateCourte, dateHeureLocale, debutSemaine, jourLocal } from "../dates";
 import { DEBUT_PLAN, DERNIERE_SEMAINE, seanceDuJour, seanceSuggeree, semaineDuPlan, texteSemaine } from "../data/plan";
 import { getSeances } from "../data/program";
@@ -51,6 +53,9 @@ export function Home({
     : seanceDuJour(seanceSuggeree(mode, data, maintenant), data, maintenant);
   const autres = getSeances(mode).filter((s) => s.id !== enAvant.id).map((s) => seanceDuJour(s.id, data, maintenant));
   const semaine = mode === "salle" ? semaineDuPlan(data, maintenant) : null;
+
+  // Les gestes de la prochaine séance se chargent ici, avant d'arriver en salle.
+  useEffect(() => void preparerGestes(gestesDeLaSeance(enAvant)), [enAvant.id]); // eslint-disable-line
 
   const derniereFois = new Map(terminees.map((s) => [s.type, s.dateDebut]));
   const cetteSemaine = terminees.filter((s) => new Date(s.dateDebut) >= debutSemaine(new Date())).length;

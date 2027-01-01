@@ -1,8 +1,8 @@
 import { lazy, Suspense } from "react";
-import { getDemo } from "../3d/demos";
-import { getConseil, REGLE_COMMUNE } from "../data/conseils";
+import { getGeste } from "../3d/demos";
+import { getConseil, REGLE_COMMUNE, type Conseil } from "../data/conseils";
 import { aCharge, cranParDefaut, nombre } from "../progression";
-import type { Exercice, ExoLog, SetLog, VarianteState } from "../types";
+import type { Exercice, ExoLog, RoutineItem, SetLog, VarianteState } from "../types";
 import { Feuille } from "./Feuille";
 import { Pas } from "./Pas";
 
@@ -14,44 +14,61 @@ const Demo3D = lazy(() =>
 );
 const CRANS = [1, 1.25, 2, 2.5, 5];
 
+function Demo({ geste, nom }: { geste: string | undefined; nom: string }) {
+  if (!geste) return null;
+  return (
+    <Suspense fallback={<div className="demo"><p>Chargement du geste…</p></div>}>
+      <Demo3D geste={geste} nom={nom} />
+    </Suspense>
+  );
+}
+
+function Conseils({ conseil, complet }: { conseil: Conseil; complet: boolean }) {
+  return (
+    <dl className="conseils">
+      <div className="conseil-sentir">
+        <dt>À sentir</dt>
+        <dd>{conseil.sentir}</dd>
+      </div>
+      {complet && (
+        <>
+          <div><dt>Prise</dt><dd>{conseil.prise}</dd></div>
+          <div><dt>Geste</dt><dd>{conseil.mouvement}</dd></div>
+          <div><dt>À éviter</dt><dd>{conseil.eviter}</dd></div>
+        </>
+      )}
+      <div><dt>Muscle</dt><dd>{conseil.muscle}</dd></div>
+    </dl>
+  );
+}
+
 export function FeuilleGeste({ exo, varianteId, onFermer }: { exo: Exercice; varianteId: string; onFermer: () => void }) {
   const conseil = getConseil(exo.id);
   const variante = exo.variantes.find((v) => v.id === varianteId);
-  const demo = getDemo(varianteId);
-  // La fiche décrit la variante de rang 1 : ailleurs, prise et geste seraient faux.
-  const principale = variante?.rang === 1;
   return (
     <Feuille titre={exo.nom} onFermer={onFermer}>
-      {demo && (
-        <Suspense fallback={<div className="demo"><p>Chargement du geste…</p></div>}>
-          <Demo3D demo={demo} nom={exo.nom} />
-        </Suspense>
-      )}
-      {conseil ? (
-        <dl className="conseils">
-          <div className="conseil-sentir">
-            <dt>À sentir</dt>
-            <dd>{conseil.sentir}</dd>
-          </div>
-          {principale && (
-            <>
-              <div><dt>Prise</dt><dd>{conseil.prise}</dd></div>
-              <div><dt>Geste</dt><dd>{conseil.mouvement}</dd></div>
-              <div><dt>À éviter</dt><dd>{conseil.eviter}</dd></div>
-            </>
-          )}
-          <div><dt>Muscle</dt><dd>{conseil.muscle}</dd></div>
-        </dl>
-      ) : (
-        <p>{exo.adaptations}</p>
-      )}
+      <Demo geste={getGeste(varianteId, exo.parCote)} nom={exo.nom} />
+      {/* La fiche décrit la variante de rang 1 : ailleurs, prise et geste seraient faux. */}
+      {conseil ? <Conseils conseil={conseil} complet={variante?.rang === 1} /> : <p>{exo.adaptations}</p>}
       {variante?.note && <p className="doux">{variante.note}</p>}
       <p className="doux petit">{REGLE_COMMUNE}</p>
       <p className="doux petit">
-        Modèle adapté de <a href="https://github.com/cadenburleson/fitnit-anatomy">Fitnit Anatomy by Caden Burleson</a>,{" "}
+        Animation calculée par ordinateur : en cas de doute, la fiche écrite passe avant. Images de muscles adaptées de{" "}
+        <a href="https://github.com/cadenburleson/fitnit-anatomy">Fitnit Anatomy by Caden Burleson</a>,{" "}
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. BodyParts3D, © The Database Center for Life
         Science licensed under CC Attribution 4.0 International.
       </p>
+    </Feuille>
+  );
+}
+
+export function FeuilleEchauffement({ item, onFermer }: { item: RoutineItem; onFermer: () => void }) {
+  const conseil = getConseil(item.id);
+  return (
+    <Feuille titre={item.nom} onFermer={onFermer}>
+      <Demo geste={getGeste(item.id)} nom={item.nom} />
+      <p>{item.detail}</p>
+      {conseil && <Conseils conseil={conseil} complet />}
     </Feuille>
   );
 }

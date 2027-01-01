@@ -1,0 +1,24 @@
+3D EXERCISE LIBRARY LICENSE
+
+This is the whole license, in plain words.
+
+You may
+- use the files in anything you build: websites, apps, games, videos, print, client work, free or paid
+- use them in as many projects as you like, for as long as you like
+- change them: recolour, cut, combine, convert to other formats
+- keep the files your project uses in that project's own repository, public or private
+- fork this repository on GitHub
+
+You don't have to give credit.
+
+You may not
+- sell the files themselves, changed or unchanged, alone or as part of a pack, template or asset library
+- offer them as a download of their own somewhere else. Send people here instead.
+
+It is fine that your finished website or app has to load the files in order to show them.
+
+The code in this repository (hero.html, Exercise.tsx, exercise-player.js, stage.js, standalone.js, viewer/, tools/, examples/) has no such limits:
+do what you want with it.
+
+Everything comes as it is, without any guarantee. The movements were computed from written technique descriptions and
+have not been reviewed by a trainer. You are responsible for how you use them.
